@@ -8,15 +8,15 @@ nonisolated struct CampRosterRights: Equatable, Sendable {
     let readOnly: Bool
 
     private var isLead: Bool { role == .campLeader }
-    private var isLeadership: Bool { role == .campLeader || role == .leader }
+    private var isMember: Bool { role != nil }
 
     /// Rooms, trips and groups: the camp leadership places the people.
     var placesPeople: Bool { !readOnly && isLead }
-    var editsShifts: Bool { !readOnly && isLeadership }
+    var editsShifts: Bool { !readOnly && isMember }
     var decidesSwaps: Bool { !readOnly && isLead }
-    var requestsSwaps: Bool { !readOnly && (isLeadership || role == .team) }
-    var ticks: Bool { !readOnly && (isLeadership || role == .team) }
-    var resets: Bool { !readOnly && isLeadership }
+    var requestsSwaps: Bool { !readOnly && isMember }
+    var ticks: Bool { !readOnly && isMember }
+    var resets: Bool { !readOnly && isMember }
     /// Leads read all swaps, the others their own.
     var seesAllSwaps: Bool { isLead }
     /// The camp is open but the role changes nothing here: the screen says so («Nur lesen.»).

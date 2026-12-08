@@ -4,8 +4,6 @@ import Foundation
 nonisolated enum CampRole: String, Decodable, Sendable {
     case campLeader = "lagerleitung"
     case leader = "leitung"
-    case team
-    case readOnly = "lesen"
 }
 
 /// `abgeschlossen` and `archiviert` are read-only.
@@ -85,10 +83,8 @@ nonisolated struct CampDetail: Decodable, Equatable, Identifiable, Sendable {
 /// Allowed or not, per adjustable role. The camp lead is not listed: it has every right.
 nonisolated struct CampRoleFlags: Decodable, Equatable, Sendable {
     let leader: Bool
-    let team: Bool
-    let readOnly: Bool
 
-    enum CodingKeys: String, CodingKey { case leader = "leitung", team, readOnly = "lesen" }
+    enum CodingKeys: String, CodingKey { case leader = "leitung" }
 }
 
 nonisolated struct CampRightEntry: Decodable, Equatable, Sendable {
@@ -107,16 +103,11 @@ nonisolated struct CampRights: Decodable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey { case entries = "rechte" }
 
-    /// The camp lead may do everything; the other roles as the current matrix says. Unknown right: no.
+    /// The camp lead may do everything; the leaders as the current matrix says. Unknown right: no.
     func allows(_ right: String, role: CampRole) -> Bool {
         guard role != .campLeader else { return true }
         guard let entry = entries.first(where: { $0.right == right }) else { return false }
-        return switch role {
-        case .leader: entry.current.leader
-        case .team: entry.current.team
-        case .readOnly: entry.current.readOnly
-        case .campLeader: true
-        }
+        return entry.current.leader
     }
 }
 

@@ -92,7 +92,7 @@ final class CampFlowTests: XCTestCase {
         let rows: [(String, String?)] = [
             ("Hoecks", nil), ("Erwähnungen", nil), ("Eingang", nil), ("Benachrichtigungen", nil),
             ("Zimmer und Zelte", "L20"), ("Fahrten", nil), ("Programmgruppen", nil), ("Schichtplan", "T2"), ("Diensttausch", nil), ("Abzählen", nil),
-            ("Anwesenheit", "L26"), ("Tagesseiten", nil), ("Einkaufsliste", "L28"), ("Packliste", nil), ("Notfall", "L30"), ("Infos", nil),
+            ("Anwesenheit", "L26"), ("Tagesseiten", nil), ("Packliste", nil), ("Notfall", "L30"), ("Infos", nil),
             ("Dokumente", "L33"), ("Adressbuch", nil), ("Suche", nil),
         ]
         for (row, id) in rows {
@@ -138,21 +138,21 @@ final class CampFlowTests: XCTestCase {
         emergency.snap("L30")
     }
 
-    // MARK: Team
+    // MARK: Leader
 
-    func testCampTeamFlow() throws {
-        let app = AppRobot.launch(signedInAs: .team)
+    func testCampLeaderFlow() throws {
+        let app = AppRobot.launch(signedInAs: .campMember)
         let start = try enterCamp(app, camp, snapshots: false)
         try start.auditAccessibility()
-        start.snap("L3")
-        // The team has no task list; its own presence is a tab.
-        start.assertTabs(["Start", "Anwesenheit", "Pinnwand", "Mehr"], hidden: ["Aufgaben"])
-        start.open("Anwesenheit")
-        let attendance = CampPageScreen(app: app, title: "Anwesenheit").waitUntilDisplayed()
-        try attendance.auditAccessibility()
-        attendance.snap("L26")
+        start.assertTabs(["Start", "Aufgaben", "Pinnwand", "Mehr"], hidden: ["Anwesenheit"])
         start.open("Pinnwand")
         try CampNoticesScreen(app: app).waitUntilDisplayed().auditAccessibility()
+        // The own presence sits in «Mehr».
+        let more = CampMoreScreen(app: app)
+        more.open(start)
+        let attendance = more.openRow("Anwesenheit")
+        try attendance.auditAccessibility()
+        attendance.snap("L26")
     }
 
     // MARK: Closed camp

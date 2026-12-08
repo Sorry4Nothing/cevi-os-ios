@@ -73,10 +73,6 @@ struct CampTestServerTests {
         await check("weather") { try await client.campWeather(campId: camp) }
         await check("today") { try await client.campToday(campId: camp) }
         await check("myWeek") { try await client.campMyWeek(campId: camp) }
-        await check("shopping") { try await client.campShopping(campId: camp) }
-        await check("shoppingTotals") { try await client.campShoppingTotals(campId: camp) }
-        await check("shoppingSuggestions") { try await client.campShoppingSuggestions(campId: camp) }
-        await check("shoppingItem") { try await client.campShoppingItem(campId: camp, itemId: row) }
         await check("packing") { try await client.campPackingList(campId: camp) }
         await check("emergency") { try await client.campEmergency(campId: camp) }
         await check("infos") { try await client.campInfos(campId: camp) }

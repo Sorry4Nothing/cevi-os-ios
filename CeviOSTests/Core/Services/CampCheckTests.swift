@@ -89,11 +89,9 @@ struct CampCheckServiceTests {
 struct CampCheckModelTests {
     @Test func rightsFollowTheRole() {
         func rights(_ role: CampRole, readOnly: Bool = false) -> CampCheckRights { CampCheckRights(role: role, readOnly: readOnly) }
-        #expect(rights(.campLeader).reads && rights(.campLeader).edits)
-        #expect(rights(.leader).reads && !rights(.leader).edits)
-        #expect(rights(.readOnly).reads && !rights(.readOnly).edits)
-        #expect(!rights(.team).reads && !rights(.team).edits)
-        #expect(rights(.campLeader, readOnly: true).reads && !rights(.campLeader, readOnly: true).edits)
+        #expect(rights(.campLeader).edits)
+        #expect(!rights(.leader).edits)
+        #expect(!rights(.campLeader, readOnly: true).edits)
     }
 
     @Test func loadsTheCheckAndTheOwnPointsInOrder() async throws {
@@ -104,10 +102,10 @@ struct CampCheckModelTests {
         #expect(model.phase == .loaded && model.check?.state == .open && model.points.map(\.title) == ["A", "B"] && model.canEdit && model.canAddPoint)
     }
 
-    @Test func aFailedLoadShowsTheFailureAndNoAccessOfTheTeam() async throws {
+    @Test func aFailedLoadShowsTheFailureAndNoAccess() async throws {
         let host = newHost()
         StubProtocol.register(host: host) { _ in (403, [:], Data(#"{"message":"x"}"#.utf8)) }
-        let model = CampCheckModel(active: try active(.team, host: host))
+        let model = CampCheckModel(active: try active(.leader, host: host))
         await model.load()
         guard case .failed(let state, _) = model.phase else { Issue.record("expected failure"); return }
         #expect(state == .noAccess)
@@ -120,7 +118,7 @@ struct CampCheckModelTests {
     @Test func buttonsAreMissingWithoutTheRightOrInAClosedCamp() async throws {
         let host = newHost()
         serve(host)
-        for (role, status) in [(CampRole.leader, "aktiv"), (.readOnly, "aktiv"), (.campLeader, "abgeschlossen")] {
+        for (role, status) in [(CampRole.leader, "aktiv"), (.campLeader, "abgeschlossen")] {
             let model = CampCheckModel(active: try active(role, status: status, host: host))
             await model.load()
             #expect(!model.canEdit && !model.canAddPoint)

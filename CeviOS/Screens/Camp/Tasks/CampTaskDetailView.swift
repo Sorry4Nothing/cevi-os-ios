@@ -81,15 +81,6 @@ struct CampTaskDetailView: View {
                     Text(subtitle(task)).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ceviOnSurfaceVariant)
                 }
                 CampBannerStack()
-                if let reason = model.readOnlyReason {
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        Label("Nur lesen.", systemImage: "lock.fill").font(.headline)
-                        Text(reason).font(.subheadline)
-                    }
-                    .foregroundStyle(Color.ceviOnSecondaryContainer).frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(Spacing.s4).background(Color.ceviSecondaryContainer, in: Radius.shape(Radius.md))
-                    .accessibilityElement(children: .combine)
-                }
                 if let error = model.error { ErrorRow(text: error) }
                 if let input = model.inputError {
                     VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -392,7 +383,6 @@ struct CampNoteSheet: View {
 #Preview("L7 Eingabefehler") { CampPreview.detailScreen(inputError: "Die Frist liegt vor dem Lagerbeginn. Wähle ein Datum ab 17. Juli 2027.") }
 #Preview("L7 Fehler beim Speichern") { CampPreview.detailScreen(error: "Das hat nicht geklappt. Deine Eingabe ist noch da. Versuche es nochmals.") }
 #Preview("L7 Ohne Netz") { CampPreview.detailScreen(waiting: 1) }
-#Preview("L7 Nur lesen") { CampPreview.detailScreen(role: .readOnly) }
 #Preview("L7 Abgeschlossen") { CampPreview.detailScreen(status: "abgeschlossen") }
 #Preview("L7 Textgrösse AX3") { CampPreview.detailScreen().dynamicTypeSize(.accessibility3) }
 #endif

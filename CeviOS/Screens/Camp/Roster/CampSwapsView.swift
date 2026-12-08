@@ -141,6 +141,6 @@ struct CampSwapRequestSheet: View {
 #Preview("L24 Fehler") { CampRosterPreview.swaps(phase: .failed(state: nil, text: "x")) }
 #Preview("L24 Fehler beim Speichern") { CampRosterPreview.swaps(error: "Das hat nicht geklappt. Deine Eingabe ist noch da. Versuche es nochmals.") }
 #Preview("L24 Erfolg") { CampRosterPreview.swaps(notice: .init(title: "Tausch angenommen.", message: "Lea macht jetzt Küche Montag Frühstück.")) }
-#Preview("L24 Nur eigene (Team)") { CampRosterPreview.swaps(role: .team) }
+#Preview("L24 Nur eigene (Leitung)") { CampRosterPreview.swaps(role: .leader) }
 #Preview("L24 Textgrösse AX3") { CampRosterPreview.swaps().dynamicTypeSize(.accessibility3) }
 #endif

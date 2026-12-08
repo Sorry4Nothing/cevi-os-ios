@@ -42,15 +42,11 @@ private func newHost() -> String { "a\(UUID().uuidString.prefix(8).lowercased())
 
 struct CampTaskRulesTests {
     @Test func rolesGetTheirActions() throws {
-        let own = try task(1, responsible: me), other = try task(2)
+        let other = try task(2)
         let lead = CampTaskRights(role: .campLeader, readOnly: false, personId: me)
         let leader = CampTaskRights(role: .leader, readOnly: false, personId: me)
-        let team = CampTaskRights(role: .team, readOnly: false, personId: me)
-        let reader = CampTaskRights(role: .readOnly, readOnly: false, personId: me)
-        #expect(lead.canCreate && lead.canDelete && lead.canMerge && lead.seesTaskList)
-        #expect(leader.canEdit && !leader.canDelete && leader.seesTaskList)
-        #expect(!team.canEdit && team.canSetStatus(own) && !team.canSetStatus(other) && !team.seesTaskList)
-        #expect(!reader.canSetStatus(own) && !reader.canCreate)
+        #expect(lead.canCreate && lead.canDelete && lead.canMerge)
+        #expect(leader.canEdit && !leader.canDelete && leader.canSetStatus(other))
     }
 
     @Test func closedCampTakesEveryAction() throws {
@@ -120,7 +116,7 @@ struct CampTasksModelTests {
         let model = CampTasksModel(active: try makeActive(host: ok), personId: me)
         await model.load()
         #expect(model.phase == .loaded && model.tasks.count == 2)
-        let blocked = CampTasksModel(active: try makeActive(role: .team, host: denied), personId: me)
+        let blocked = CampTasksModel(active: try makeActive(role: .leader, host: denied), personId: me)
         await blocked.load()
         if case .failed(let state, _) = blocked.phase { #expect(state == .noAccess) } else { Issue.record("expected failure") }
         let gone = CampTasksModel(active: try makeActive(host: offline), personId: me)
@@ -148,10 +144,10 @@ struct CampTasksModelTests {
         #expect(String(decoding: StubProtocol.body(of: try #require(last)) ?? Data(), as: UTF8.self).contains("\"version\":2"))
     }
 
-    @Test func readerAndClosedCampWriteNothing() async throws {
+    @Test func closedCampWritesNothing() async throws {
         let host = newHost()
         stub(host) { _ in (200, Self.listBody([taskJSON(1)])) }
-        for (role, status) in [(CampRole.readOnly, "aktiv"), (.campLeader, "abgeschlossen")] {
+        for (role, status) in [(CampRole.leader, "abgeschlossen"), (.campLeader, "abgeschlossen")] {
             let model = CampTasksModel(active: try makeActive(role: role, status: status, host: host), personId: me)
             await model.load()
             await model.setStatus(model.tasks[0], to: .done)
@@ -271,11 +267,10 @@ struct CampTaskScreensTests {
         let model = CampTaskDetailModel(active: try makeActive(host: host), personId: me, taskId: taskId)
         await model.load()
         #expect(model.phase == .loaded && model.checklistDone == 1 && model.checklist.count == 2 && model.history == nil)
-        #expect(model.canEdit && model.readOnlyReason == nil)
-        let reader = CampTaskDetailModel(active: try makeActive(role: .readOnly, host: host), personId: me, taskId: taskId)
+        #expect(model.canEdit)
+        let reader = CampTaskDetailModel(active: try makeActive(status: "abgeschlossen", host: host), personId: me, taskId: taskId)
         await reader.load()
         #expect(!reader.canEdit && !reader.canSetStatus)
-        #expect(reader.readOnlyReason == "Diese Aufgabe gehört zum Ressort Logistik. Ändern kann sie die Ressortleitung.")
     }
 
     @Test func detailInputErrorIsKeptSeparately() async throws {
@@ -352,7 +347,7 @@ struct CampTaskScreensTests {
         await model.suggest()
         #expect(model.blocked && !model.canSubmit)
         #expect(model.hint(for: model.suggestions[0]) == "Gib der Aufgabe einen Titel.")
-        let reader = CampQuickEntryModel(active: try makeActive(role: .team, host: host))
+        let reader = CampQuickEntryModel(active: try makeActive(status: "abgeschlossen", host: host))
         reader.text = "x"
         #expect(!reader.canCreate && !reader.canSubmit)
     }
@@ -373,12 +368,12 @@ struct CampTaskScreensTests {
         await model.load()
         #expect(model.phase == .loaded && model.portfolio?.name == "Küche" && model.canWriteNotes)
         #expect(await model.addNote("Hallo") && model.notes.count == 1)
-        let team = CampPortfolioModel(active: try makeActive(role: .team, host: host), portfolioId: id)
+        let team = CampPortfolioModel(active: try makeActive(status: "abgeschlossen", host: host), portfolioId: id)
         #expect(!team.canWriteNotes)
         #expect(await team.addNote("x") == false)
     }
 
-    @Test func startShowsCountdownProgressAndRoleSplit() async throws {
+    @Test func startShowsCountdownAndProgress() async throws {
         let host = newHost()
         let start = #"{"heute":"2027-05-22","countdown":{"von":"2027-07-17","bis":"2027-07-24","tageBisBeginn":56,"tageBisEnde":63},"fortschritt":{"aufgaben":{"gesamt":8,"erledigt":5,"ueberfaellig":1},"meilensteine":null},"ueberfaellig":[]}"#
         stub(host) { request in
@@ -386,11 +381,11 @@ struct CampTaskScreensTests {
         }
         let lead = CampStartModel(active: try makeActive(host: host))
         await lead.load()
-        #expect(lead.phase == .loaded && lead.isLead && lead.canCreate)
+        #expect(lead.phase == .loaded && lead.canCreate)
         #expect(lead.countdownTitle == "Noch 56 Tage bis zum Lager" && lead.percentDone == 63 && lead.ownTasks.isEmpty)
-        let team = CampStartModel(active: try makeActive(role: .team, host: host))
+        let team = CampStartModel(active: try makeActive(role: .leader, host: host))
         await team.load()
-        #expect(!team.isLead && !team.canCreate)
+        #expect(team.canCreate)
     }
 
     @Test func startKeepsTheStandWhenTheNetworkGoes() async throws {

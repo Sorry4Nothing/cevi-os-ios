@@ -54,10 +54,6 @@ struct CampNoticesModelTests {
         await model.load()
         #expect(model.sorted.map(\.title) == ["Mitteilung 3", "Mitteilung 2", "Mitteilung 1"])
         #expect(StubProtocol.requests(host: host).first?.url?.query?.contains("status=alle") == true)
-        let teamHost = freshHost()
-        stub(teamHost) { _ in (200, #"{"beitraege":[],"naechster":null}"#) }
-        await CampNoticesModel(active: try active(.team, host: teamHost)).load()
-        #expect(StubProtocol.requests(host: teamHost).first?.url?.query?.contains("status=aktiv") == true)
     }
 
     @Test func votingSendsTheOptionAndTheSameOptionWithdraws() async throws {
@@ -69,7 +65,7 @@ struct CampNoticesModelTests {
             default: (200, noticeJSON(1, poll: pollJSON()))
             }
         }
-        let model = CampNoticesModel(active: try active(.team, host: host))
+        let model = CampNoticesModel(active: try active(.leader, host: host))
         let notice = try JSONDecoder.api.decode(CampNotice.self, from: Data(noticeJSON(1, poll: pollJSON()).utf8))
         await model.vote(notice, option: try #require(notice.poll?.options.first))
         let put = try #require(StubProtocol.requests(host: host).first { $0.httpMethod == "PUT" })
@@ -79,18 +75,17 @@ struct CampNoticesModelTests {
         #expect(StubProtocol.requests(host: host).contains { $0.httpMethod == "DELETE" && $0.url?.path.hasSuffix("/umfrage/stimme") == true })
     }
 
-    @Test func readersAndClosedPollsTakeNoVotesOrReactions() async throws {
+    @Test func closedCampsAndClosedPollsTakeNoVotesOrReactions() async throws {
         let host = host()
         stub(host) { _ in (200, "{}") }
         let notice = try JSONDecoder.api.decode(CampNotice.self, from: Data(noticeJSON(1, poll: pollJSON(closed: true)).utf8))
-        let reader = CampNoticesModel(active: try active(.readOnly, host: host))
+        let reader = CampNoticesModel(active: try active(status: "abgeschlossen", host: host))
         await reader.vote(notice, option: notice.poll!.options[0])
         await reader.react(notice, .heart)
-        let team = CampNoticesModel(active: try active(.team, host: host))
+        let team = CampNoticesModel(active: try active(.leader, host: host))
         await team.vote(notice, option: notice.poll!.options[0])
         #expect(StubProtocol.requests(host: host).isEmpty)
-        #expect(!team.rights.editsNotices)
-    }
+            }
 
     @Test func sameReactionAgainTakesItBack() async throws {
         let host = host()
@@ -137,14 +132,12 @@ struct CampNoticeFormModelTests {
         let model = CampNoticeFormModel(active: try active(host: host))
         model.title = "Welcher Ausflug?"
         model.options = ["Schwimmen", "Wanderung"]
-        model.roles = [.leadership]
         #expect(await !model.publish() && model.saveError != nil)
         pollFails.value = false
         #expect(await model.publish() && model.isDone)
         let posts = StubProtocol.requests(host: host).filter { $0.httpMethod == "POST" }
         #expect(posts.filter { $0.url?.path.hasSuffix("/pinnwand") == true }.count == 1)
         #expect(posts.filter { $0.url?.path.hasSuffix("/umfrage") == true }.count == 2)
-        #expect(body(posts[0]).contains("\"leitung\""))
     }
 
     @Test func emptyTitleAndInputFromTheServerShowAnError() async throws {

@@ -44,6 +44,6 @@ enum CampCheckPreview {
 #Preview("L1a Fehler") { CampCheckPreview.screen(phase: .failed(state: nil, text: "x")) }
 #Preview("L1a Ohne Netz") { CampCheckPreview.screen(offline: true) }
 #Preview("L1a Schreiben gescheitert") { CampCheckPreview.screen(error: "Keine Verbindung. Bitte später nochmals versuchen.", retry: true) }
-#Preview("L1a Nur lesen") { CampCheckPreview.screen(role: .readOnly) }
+#Preview("L1a Nur lesen") { CampCheckPreview.screen(role: .leader) }
 #Preview("L1a Abgeschlossen") { CampCheckPreview.screen(status: "abgeschlossen") }
 #endif

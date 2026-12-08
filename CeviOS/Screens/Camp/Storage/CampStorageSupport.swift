@@ -8,7 +8,6 @@ nonisolated struct CampStorageRights: Equatable, Sendable {
     let readOnly: Bool
 
     private var isLead: Bool { role == .campLeader }
-    private var isLeadership: Bool { role == .campLeader || role == .leader }
 
     /// The address book holds data of third parties: camp leadership only.
     var seesAddressBook: Bool { isLead }
@@ -17,7 +16,6 @@ nonisolated struct CampStorageRights: Equatable, Sendable {
     /// The kinds the type filter of the search offers; the server still returns only what the role may see.
     var searchTypes: [CampSearchType] {
         var types: [CampSearchType] = [.task, .document, .meeting, .meetingProtocol, .noticeBoard, .dayPage, .info, .room, .trip, .group, .shift, .packingList]
-        if isLeadership { types.append(.shopping) }
         if isLead { types += [.inbox, .addressBook] }
         return types
     }
@@ -113,7 +111,6 @@ nonisolated enum CampStorageText {
         case .shift: String(localized: "Dienste")
         case .document: String(localized: "Dokumente")
         case .inbox: String(localized: "Eingang")
-        case .shopping: String(localized: "Einkauf")
         case .trip: String(localized: "Fahrten")
         case .group: String(localized: "Gruppen")
         case .meeting: String(localized: "Hoecks")
@@ -139,7 +136,6 @@ nonisolated enum CampStorageText {
         case .addressBook: .addressBook
         case .meeting, .meetingProtocol: .meetings
         case .inbox: .inbox
-        case .shopping: .shopping
         case .packingList: .packing
         case .emergency: .emergency
         case .info: .infos

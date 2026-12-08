@@ -75,8 +75,6 @@ final class CampNoticesModel {
     static func roleName(_ role: CampNoticeRole) -> String {
         switch role {
         case .leadership: String(localized: "Leitung")
-        case .team: String(localized: "Team")
-        case .readOnly: String(localized: "Lesende")
         }
     }
 

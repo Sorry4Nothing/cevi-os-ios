@@ -8,7 +8,6 @@ nonisolated struct CampCheckRights: Equatable, Sendable {
     /// The camp is completed or archived.
     let readOnly: Bool
 
-    var reads: Bool { role == .campLeader || role == .leader || role == .readOnly }
     var edits: Bool { !readOnly && role == .campLeader }
 }
 

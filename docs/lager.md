@@ -2,6 +2,17 @@
 
 Quelle: Auftrag «Lager-Apps» (Obsidian, `Cevi/Cevi OS Erweiterung/`). Gebaut wird nur, was die API-Beschreibung (`api-vertrag/openapi.yaml`) heute hergibt. Bildschirme folgen nach dem Design-Entwurf.
 
+## Stand: kein Einkauf, zwei Rollen (Issue #125)
+
+Gilt vor allen Angaben weiter unten:
+
+- «Einkauf» ist entfernt (Material läuft im eCamp). Die Packliste bleibt.
+- Rollen im Lager sind nur noch Lagerleitung und Leitung. «Team» und «Lesen» gibt es nicht mehr, auch nicht L3 «Start Team» und den Tab «Anwesenheit». «Anwesenheit» steht für beide Rollen in «Mehr».
+- Die Leitung sieht, was sie nach den Standardrechten darf. Nur für die Lagerleitung bleiben: Einteilen, Tausch und Anfragen entscheiden, Eingang, Adressbuch, Packliste-Vorlage, Infos sortieren, Lager-Check bearbeiten, Aufgaben löschen.
+- Eine Mitteilung gilt für alle. Die Auswahl der Empfänger entfällt, weil es nur eine einstellbare Rolle gibt.
+- Die Kurzformen des Servers (Höck, Zimmer) liest die App weiter; sie hängen an der Antwort, nicht an der Rolle.
+- `api-vertrag/` ist noch der alte Stand; er wird übernommen, wenn das Backend (cevi-os#942, #943) gemergt ist.
+
 ## Schnitt A0 Gerüst: Datenschicht (Issue #59)
 
 Gebaut, ohne Bildschirme:
@@ -102,7 +113,6 @@ Anwesenheit: Das Team trägt offene Felder bis zur Frist direkt ein (`setOwnCamp
 | Mitglieder mit Anzeigenamen (Recht `einteilung.lesen`) | `GET …/mitglieder` | `campMembers`, `ActiveCamp.memberNames` |
 | Vorlagen als Auswahl (Recht `vorlagen.anwenden`) | `GET …/vorlagen` | `campTemplates` |
 | Heute, Meine Woche | `GET …/heute`, `GET …/meine-woche` | `CampToday`, `CampMyWeek` (Teile `nil` ohne Leserecht, 403 ohne lesbaren Teil) |
-| Einkauf (Filter `einkaeufer`=`ich` oder ID, `erledigt`), zusammengezählt, Vorschläge | `…/einkauf`, `…/einkauf/zusammen`, `…/einkauf/vorschlaege`, `…/einkauf/{id}` | `CampShopping*`, `CampShoppingPage.byGroup` (nach Warengruppe) |
 | Packliste: Vorlage, Zustand abhaken, eigene Punkte | `…/packliste`, `…/packliste/punkte`, `PUT …/punkte/{id}/zustand`, `…/packliste/eigene` | `CampPackingList`, `setCampPackingState`, `CampOwnPackingPoint*` |
 | Notfall-Fenster, Kartenlink, Kontakte | `GET …/notfall`, `PUT …/notfall/karte`, `…/notfall/kontakte` | `CampEmergency`, `CampEmergencyContact*`, `setCampMapLink` |
 | Infos (Abschnitte, Reihenfolge) | `…/infos`, `…/infos/{id}`, `PUT …/infos/reihenfolge` | `CampInfo*` |
@@ -268,7 +278,6 @@ Gebaut mit den Zuständen Normal, Leer, Laden, Fehler, Ohne Netz, Aktion läuft,
 | L4 Heute (Dienst mit Zeit, «Wichtig heute», eigene To-dos abhaken, Knopf «Notfall») | `CampTodayModel`, `CampTodayView` |
 | L26 Anwesenheit (Tag wählen, «Ganzer Tag da», Da/Frei je Abschnitt im Menü, Anfrage bei gesetztem Feld oder nach der Frist, Entscheid der Lagerleitung) | `CampAttendanceModel`, `CampAttendanceView` |
 | L27 Tagesseite (Tageschef, Wetter, Wichtig, Ideen, Programmbild, Notiz, To-dos, «In den nächsten Tag schieben») und Liste der Tage | `CampDayPageModel`, `CampDayPageView` |
-| L28 Einkaufsliste (nach Abteilung, «Nur was ich einkaufe», Abhaken mit Rückgängig, «Artikel hinzufügen» mit Vorschlägen) | `CampShoppingModel`, `CampShoppingView` |
 | L29 Packliste (abhaken, eigene Punkte, Punkt hinzufügen) | `CampPackingModel`, `CampPackingView` |
 | L30 Notfall (Rettung 144 und 1414, Kontakte, Route; ohne Netz der zuletzt geladene Stand aus dem Arbeitsspeicher) | `CampEmergencyModel`, `CampEmergencyView`, `ActiveCamp.emergencySnapshot` |
 | L32 Infos (Abschnitte, Links, «Sortieren» mit «Nach oben»/«Nach unten») | `CampInfosModel`, `CampInfosView` |
@@ -285,7 +294,6 @@ Abweichungen vom Entwurf:
 - L4: «Dein Dienst» führt in den Schichtplan; die Zeit kommt aus dem Tagesabschnitt (`zeit`), ohne Zeitplan steht nur der Dienstname. Zusätzlich «Tagesseite» als Link. Das Board zeigt kein Wetter, L4 auch nicht.
 - L26: Namen der Matrix kommen aus der Abzählliste (Art Team), sonst «Person». Teilnehmende stehen nicht in der Matrix. Die Boards zeigen keine Anfragen der Lagerleitung; sie stehen als Karten «Anfrage» mit «Annehmen»/«Ablehnen» über der Matrix. Das Board «Versionskonflikt» ist der Dialog «Anfrage an die Lagerleitung nötig» (Text: «…schon etwas eingetragen»); ein echter 409 `VERSION_KONFLIKT` lädt die Liste neu. «Wartet» an Zellen fehlt (keine Operation in der Warteschlange, L0c), wie in B3.
 - L27: Der Block «Tagesprogramm» (Uhrzeiten) und «Fotos vom Tag, 14 Bilder» haben keine Quelle in der API; gezeigt werden Tageschef, Wetter, Wichtig, Ideen, Programmbilder (als Link), Notiz und To-dos. Der Leerzustand sagt nicht «Trage … ein» (Bearbeiten ist nicht gebaut). «Wartet» gilt nur fürs Abhaken.
-- L28: Abteilungsnamen wie im Board («Früchte und Gemüse», «Trockenes», «Milch»; `CampShoppingGroup.title` angepasst). «Wartet» an Artikeln und die Schaltfläche oben rechts fehlen. Der Hinweis «Reis, 12 kg vorhanden» kommt aus der geladenen Liste, die Vorschläge vom Server.
 - L29: «Vorlage übernehmen» fehlt (keine Route für Vorlagen, L1). Die Lagerleitung fügt der Vorlage Punkte hinzu, alle anderen fügen eigene Punkte hinzu. «Wartet» fehlt.
 - L30: Der Text ohne Netz lautet «Das ist der zuletzt geladene Stand. Anrufen geht trotzdem.» (nicht «auf dem Gerät gespeichert»: es gibt noch keinen lokalen Speicher). Ohne bisherigen Stand und ohne Netz zeigt der Bildschirm den Fehlerzustand, nicht die Nummern. Zusätzlich «Wichtig im Notfall» (Infos mit Merkmal «Notfall»). Die Nummern 144 und 1414 stehen fest im Code (öffentliche Notrufnummern).
 - L32: «Gesperrt wegen Rolle»: Der Hinweis erscheint für alle ausser Lagerleitung und Leitung. Ziehen ist nicht gebaut, nur «Nach oben»/«Nach unten» (Knopf «Sortieren»). «Wartet» fehlt.
@@ -350,7 +358,7 @@ Ohne Entwurf gebaut: Es gibt kein Board dafür. Der Hinweis «Ohne Netz» nutzt 
 | Regeln, was gespeichert werden darf (Positivliste), Zugriff, Löschen | `CampCachePolicy`, `APIClient+Cache.swift` |
 | Hinweis «Ohne Netz» auf jedem Lager-Bildschirm | `ActiveCamp.cachedSince`, `CampBannerStack` |
 
-- **Was liegt auf dem Gerät:** die Antworten des Servers, wie sie kamen, nur für die Bereiche Lagerdetail, Aufgaben, Pinnwand, Tagesseiten, Heute und Meine Woche, Zeitplan, Packliste, Einkauf, Notfall, Infos, Wetter, dazu die Lagerliste (Titel, Rolle, Zeitraum). Nur lesende Aufrufe (`GET`).
+- **Was liegt auf dem Gerät:** die Antworten des Servers, wie sie kamen, nur für die Bereiche Lagerdetail, Aufgaben, Pinnwand, Tagesseiten, Heute und Meine Woche, Zeitplan, Packliste, Notfall, Infos, Wetter, dazu die Lagerliste (Titel, Rolle, Zeitraum). Nur lesende Aufrufe (`GET`).
 - **Nie zwischengespeichert:** Teilnehmende, Zimmer, Fahrten, Gruppen, Anwesenheit, Abzählliste, Diensttausch, Schichtplan, Adressbuch, anonymer Eingang, Suche, Rechtetabelle, Mitglieder, private To-dos. Es ist eine Positivliste: Was nicht genannt ist, wird nie geschrieben.
 - **Verschlüsselung:** AES-GCM (CryptoKit), eine Datei je Lager in Application Support (`LagerCache`), der Dateiname gehört zu den authentisierten Daten. Der Schlüssel liegt im Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`). Dateischutz `complete`, Ordner und Datei sind vom Geräte-Backup ausgenommen. Eine Datei, die sich nicht öffnen lässt (verändert, falscher Schlüssel, umbenannt), wird gelöscht. Pro Antwort höchstens 1 MB.
 - **Schreiben nur für offene Lager:** Geschrieben wird erst, wenn die frische Lagerliste das Lager als Entwurf oder aktiv nennt. Abgeschlossen oder archiviert: nichts wird geschrieben.

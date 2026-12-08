@@ -29,14 +29,13 @@ enum CampRosterPreview {
                       status: String = "aktiv", role: CampRole = .campLeader) -> some View {
         let active = environment(role, status, offline: offline)
         let model = CampRoomsModel(active: active)
-        let team = role == .team
         func member(_ n: Int, _ name: String) -> CampRoomsModel.Member { .init(id: uuid(20, n), kind: .person, name: name) }
         model.rows = empty ? [] : [
-            .init(id: uuid(21, 1), name: "Zimmer Adler", kind: .room, note: "1. Stock", places: team ? nil : 6, occupied: team ? nil : 5, overbooked: false,
+            .init(id: uuid(21, 1), name: "Zimmer Adler", kind: .room, note: "1. Stock", places: 6, occupied: 5, overbooked: false,
                   members: [member(1, "Mara"), member(2, "Lea"), member(3, "Jonas"), member(4, "Sina"), member(5, "Tim")]),
-            .init(id: uuid(21, 2), name: "Zelt 3", kind: .tent, note: team ? nil : "Wiese Nord", places: team ? nil : 4, occupied: team ? nil : 4, overbooked: false,
+            .init(id: uuid(21, 2), name: "Zelt 3", kind: .tent, note: "Wiese Nord", places: 4, occupied: 4, overbooked: false,
                   members: [member(6, "Noa"), member(7, "Lou"), member(8, "Kim"), member(9, "Ida")])]
-        model.openCount = team ? 0 : 3
+        model.openCount = 3
         finish(model, phase: phase, offline: offline, error: error, notice: notice)
         return NavigationStack { CampRoomsScreen(model: model) }.environment(active)
     }

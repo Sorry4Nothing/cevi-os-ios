@@ -28,9 +28,9 @@ nonisolated extension World {
     static let activeCamp = "0190a000-0000-7000-8000-000000000001"
     static let closedCamp = "0190a000-0000-7000-8000-000000000002"
 
-    /// Role in the camps: `leitung…` camp lead, `team…` team, everyone else is not a member.
+    /// Role in the camps: `leitung…` camp lead, `team…` leader, everyone else is not a member.
     private func campRole(_ me: Person) -> String? {
-        if me.username.hasPrefix("team") { return "team" }
+        if me.username.hasPrefix("team") { return "leitung" }
         return me.username.hasPrefix("leitung") ? "lagerleitung" : nil
     }
 
@@ -100,8 +100,8 @@ nonisolated extension World {
     // MARK: Reading
 
     private func read(_ area: String, _ ids: [String], _ request: Request, _ role: String) -> Reply {
-        // The team has no task list, no portfolios and no inbox (the schedule is readable for every role).
-        if role == "team", ["rechte", "aufgaben", "ressorts", "eingang"].contains(area) { return forbidden() }
+        // The rights table and the inbox are for the camp lead.
+        if role == "leitung", ["rechte", "eingang"].contains(area) { return forbidden() }
         switch area {
         case "aufgaben":
             return campReply(200, ["aufgaben": campState.tasks, "naechster": NSNull()])
@@ -119,7 +119,7 @@ nonisolated extension World {
             guard let notice = campState.notices.first(where: { $0["id"] as? String == ids[0] }) else { return .notFound }
             return campReply(200, notice)
         case "start":
-            return role == "team" ? teamStart() : fixtureStart()
+            return fixtureStart()
         default:
             return fixture("/" + area)
         }
@@ -137,15 +137,6 @@ nonisolated extension World {
             "aufgaben": ["gesamt": tasks.count, "erledigt": tasks.count - open.count, "ueberfaellig": (start["ueberfaellig"] as? [Any])?.count ?? 0],
             "meilensteine": (start["fortschritt"] as? [String: Any])?["meilensteine"] ?? NSNull(),
         ] as [String: Any]
-        return campReply(200, start)
-    }
-
-    /// The team may not read the tasks: no numbers, no lists.
-    private func teamStart() -> Reply {
-        var start = UITestCampState.fixture("/start")
-        start["eigene"] = NSNull()
-        start["ueberfaellig"] = NSNull()
-        start["fortschritt"] = ["aufgaben": NSNull(), "meilensteine": NSNull()] as [String: Any]
         return campReply(200, start)
     }
 

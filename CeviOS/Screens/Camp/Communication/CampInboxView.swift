@@ -104,6 +104,6 @@ struct CampInboxScreen: View {
 #Preview("L18 Fehler beim Speichern") { CampCommsPreview.inbox(error: "Das hat nicht geklappt. Deine Eingabe ist noch da. Versuche es nochmals.") }
 #Preview("L18 Rückgängig") { CampCommsPreview.inbox(notice: .init(title: "Als Traktandum übernommen.", message: "Es steht auf dem nächsten Hoeck.")) }
 #Preview("L18 Lager abgeschlossen") { CampCommsPreview.inbox(status: "abgeschlossen") }
-#Preview("L18 Ohne Recht (Team)") { CampCommsPreview.inbox(phase: .failed(state: .noAccess, text: ""), role: .team) }
+#Preview("L18 Ohne Recht (Leitung)") { CampCommsPreview.inbox(phase: .failed(state: .noAccess, text: ""), role: .leader) }
 #Preview("L18 Textgrösse AX3") { CampCommsPreview.inbox().dynamicTypeSize(.accessibility3) }
 #endif

@@ -55,7 +55,7 @@ final class CampAgendaModel {
                 meeting = full
                 items = full.agenda.sorted { $0.order < $1.order }
             case .team:
-                // The team sees no agenda (short form only).
+                // Short form: no agenda.
                 phase = .failed(state: .noAccess, text: "")
                 return
             }

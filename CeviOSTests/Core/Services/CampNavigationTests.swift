@@ -62,21 +62,21 @@ struct ActiveCampTests {
     @Test func openingAndLeavingSwitchesTheView() throws {
         let active = ActiveCamp()
         #expect(!active.isOpen)
-        active.open(camp: try camp("aktiv"), role: .team, client: nil)
-        #expect(active.isOpen && active.role == .team && active.title == "Sommerlager" && !active.isReadOnly)
+        active.open(camp: try camp("aktiv"), role: .leader, client: nil)
+        #expect(active.isOpen && active.role == .leader && active.title == "Sommerlager" && !active.isReadOnly)
         active.leave()
         #expect(!active.isOpen && active.role == nil)
     }
 
     @Test func memberNamesAreLoadedOnceAndStayEmptyOnRefusal() async throws {
         let person = UUID()
-        for (status, body, expected) in [(200, #"{"mitglieder":[{"personId":"\#(person.uuidString)","name":"Lea","bildUrl":null,"rolle":"team","ressorts":[]}]}"#, "Lea"), (403, "{}", nil)] {
+        for (status, body, expected) in [(200, #"{"mitglieder":[{"personId":"\#(person.uuidString)","name":"Lea","bildUrl":null,"rolle":"leitung","ressorts":[]}]}"#, "Lea"), (403, "{}", nil)] {
             let host = "a\(UUID().uuidString.prefix(8).lowercased()).test.example.org"
             StubProtocol.register(host: host) { _ in (status, [:], Data(body.utf8)) }
             let client = APIClient(baseURL: URL(string: "https://\(host)")!, appVersion: "1.0.0", cookieStore: InMemoryCookieStore(["s": "1"]),
                                    session: APIClient.makeSession(protocolClasses: [StubProtocol.self]))
             let active = ActiveCamp()
-            active.open(camp: try camp("aktiv"), role: .team, client: client)
+            active.open(camp: try camp("aktiv"), role: .leader, client: client)
             await active.loadMemberNames()
             await active.loadMemberNames()
             #expect(active.memberNames[person] == expected)
@@ -106,7 +106,7 @@ struct CampListAndRouterTests {
     private nonisolated static func entryJSON(_ id: UUID, status: String) -> String {
         """
         {"id":"\(id.uuidString)","titel":"Lager","von":"2027-07-10","bis":"2027-07-17","vorbereitungAb":null,"ort":null,
-         "adresse":null,"status":"\(status)","farbe":null,"logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},"rolle":"team"}
+         "adresse":null,"status":"\(status)","farbe":null,"logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},"rolle":"leitung"}
         """
     }
 

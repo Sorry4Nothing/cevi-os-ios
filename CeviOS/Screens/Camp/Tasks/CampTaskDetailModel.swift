@@ -33,13 +33,6 @@ final class CampTaskDetailModel {
     var checklist: [CampChecklistItem] { (details?.checklist ?? []).sorted { $0.order < $1.order } }
     var checklistDone: Int { checklist.count { $0.done } }
 
-    /// «Nur lesen.» with the reason, when the role may see but not change this task.
-    var readOnlyReason: String? {
-        guard let task, !canSetStatus, !active.isReadOnly else { return nil }
-        if let portfolio = task.portfolio { return String(localized: "Diese Aufgabe gehört zum Ressort \(portfolio.name). Ändern kann sie die Ressortleitung.") }
-        return String(localized: "Du kannst diese Aufgabe ansehen, aber nicht ändern.")
-    }
-
     func setPreview(phase: CampPhase, task: CampTask?, details: CampTaskDetails? = nil, error: String? = nil, inputError: String? = nil) {
         self.error = error
         self.inputError = inputError

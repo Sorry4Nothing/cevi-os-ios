@@ -17,7 +17,7 @@ private func entry(_ text: String, at date: Date = Date(timeIntervalSince1970: 1
 private nonisolated func campJSON(_ id: UUID, status: String = "aktiv") -> String {
     """
     {"id":"\(id.uuidString)","titel":"Sommerlager","von":"2027-07-17","bis":"2027-07-24","vorbereitungAb":null,"ort":null,
-     "adresse":null,"status":"\(status)","farbe":null,"logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},"rolle":"team"}
+     "adresse":null,"status":"\(status)","farbe":null,"logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},"rolle":"leitung"}
     """
 }
 

@@ -325,11 +325,11 @@ struct CampRosterServiceTests {
 
     @Test func memberAndTemplateLists() async throws {
         var members: [CampMember] = []
-        var r = try await sent(#"{"mitglieder":[{"personId":"\#(idText)","name":"Lea","bildUrl":"/api/v1/personen/\#(idText)/bild?v=3","rolle":"team","ressorts":["PR"]}]}"#) {
+        var r = try await sent(#"{"mitglieder":[{"personId":"\#(idText)","name":"Lea","bildUrl":"/api/v1/personen/\#(idText)/bild?v=3","rolle":"leitung","ressorts":["PR"]}]}"#) {
             members = try await $0.campMembers(campId: camp)
         }
         #expect(r.method == "GET" && r.path == campPath + "/mitglieder")
-        #expect(members.first?.id == id && members.first?.name == "Lea" && members.first?.role == .team && members.first?.portfolios == ["PR"])
+        #expect(members.first?.id == id && members.first?.name == "Lea" && members.first?.role == .leader && members.first?.portfolios == ["PR"])
         var templates: [CampTemplateEntry] = []
         r = try await sent(#"{"vorlagen":[{"id":"\#(idText)","art":"packliste","name":"Standard","anzahl":12}]}"#) {
             templates = try await $0.campTemplates(campId: camp)

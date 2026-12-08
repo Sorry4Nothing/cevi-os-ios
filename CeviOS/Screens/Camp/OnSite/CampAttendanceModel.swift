@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// L26: attendance. The camp leadership sees and sets the whole matrix; the team sees the own row and asks for a change
+/// L26: attendance. The camp leadership sees and sets the whole matrix; a leader sees the own row and asks for a change
 /// of a field that is set already (or after the deadline); the camp leadership decides.
 @MainActor @Observable
 final class CampAttendanceModel: CampRosterModel {

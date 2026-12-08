@@ -158,6 +158,5 @@ struct CampResolutionSheet: View {
 #Preview("L13 Konflikt") { CampCommsPreview.minutesConflict() }
 #Preview("L13 Ohne Netz") { CampCommsPreview.minutes(offline: true) }
 #Preview("L13 Lager abgeschlossen") { CampCommsPreview.minutes(status: "abgeschlossen") }
-#Preview("L13 Ohne Recht (Lesen)") { CampCommsPreview.minutes(role: .readOnly) }
 #Preview("L13 Textgrösse AX3") { CampCommsPreview.minutes().dynamicTypeSize(.accessibility3) }
 #endif

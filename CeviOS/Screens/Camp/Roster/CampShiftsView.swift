@@ -58,8 +58,6 @@ struct CampShiftsScreen: View {
             if model.rights.editsShifts {
                 Button { showsProposal = true; Task { await model.suggest() } } label: { Label("Leere Dienste füllen", systemImage: "shuffle") }
                     .buttonStyle(CeviPrimaryButtonStyle(expands: false))
-            } else if !model.rights.readOnly {
-                CampRoleHint(title: "Deine Dienste sind markiert.", message: "Tauschen kannst du über «Diensttausch».")
             }
             if let day = model.selectedDay {
                 VStack(spacing: 0) {
@@ -260,7 +258,6 @@ struct CampDutyForm: View {
 #Preview("T2 Leer") { CampRosterPreview.shifts(empty: true) }
 #Preview("T2 Fehler") { CampRosterPreview.shifts(phase: .failed(state: nil, text: "x")) }
 #Preview("T2 Ohne Netz") { CampRosterPreview.shifts(offline: true) }
-#Preview("T2 Nur lesen (Team)") { CampRosterPreview.shifts(role: .team) }
 #Preview("T2 Lager abgeschlossen") { CampRosterPreview.shifts(status: "abgeschlossen") }
 #Preview("T2 Vorschlag") { CampRosterPreview.proposal() }
 #Preview("T2 Textgrösse AX3") { CampRosterPreview.shifts().dynamicTypeSize(.accessibility3) }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// L17: «Neue Mitteilung» with recipients, poll, flags and a closing day.
+/// L17: «Neue Mitteilung» for all members, with poll, flags and a closing day.
 struct CampNoticeFormView: View {
     @State var model: CampNoticeFormModel
     @Environment(\.dismiss) private var dismiss
@@ -14,11 +14,6 @@ struct CampNoticeFormView: View {
                     TextField("Titel", text: $model.title)
                     TextField("Text", text: $model.text, axis: .vertical).lineLimit(2...6)
                 }
-                Section {
-                    ForEach([CampNoticeRole.leadership, .team, .readOnly], id: \.self) { role in
-                        Toggle(CampNoticesModel.roleName(role), isOn: .init(get: { model.roles.contains(role) }, set: { if $0 { model.roles.insert(role) } else { model.roles.remove(role) } }))
-                    }
-                } header: { Text("Empfänger") } footer: { Text(model.roles.isEmpty ? "Ohne Auswahl sehen alle die Mitteilung." : "Nur die gewählten Gruppen sehen die Mitteilung.") }
                 Section {
                     ForEach(model.options.indices, id: \.self) { index in
                         HStack {

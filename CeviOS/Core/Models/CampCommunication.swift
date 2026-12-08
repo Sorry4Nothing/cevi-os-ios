@@ -92,8 +92,6 @@ nonisolated struct CampReactionBody: Encodable, Sendable {
 
 nonisolated enum CampNoticeRole: String, Codable, Sendable {
     case leadership = "leitung"
-    case team
-    case readOnly = "lesen"
 }
 
 /// Who a notice is for, as the server shows it. Persons are listed only for roles that may edit the notice board.

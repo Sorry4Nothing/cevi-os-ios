@@ -11,8 +11,6 @@ struct CampMoreSheet: View {
 
     /// Entries whose target exists and that the role may open.
     private var rights: CampCommsRights { CampCommsRights(role: active.role, readOnly: active.isReadOnly) }
-    private var onSite: CampOnSiteRights { CampOnSiteRights(role: active.role, readOnly: active.isReadOnly) }
-    private var checkRights: CampCheckRights { CampCheckRights(role: active.role, readOnly: active.isReadOnly) }
     private var storage: CampStorageRights { CampStorageRights(role: active.role, readOnly: active.isReadOnly) }
 
     var body: some View {
@@ -26,7 +24,7 @@ struct CampMoreSheet: View {
                     NavigationLink(value: CampDestination.mentions) { row("Erwähnungen", symbol: "at") }
                     if rights.readsInbox { NavigationLink(value: CampDestination.inbox) { row("Eingang", symbol: "tray") } }
                     NavigationLink(value: CampDestination.notifications) { row("Benachrichtigungen", symbol: "bell") }
-                    if checkRights.reads { NavigationLink(value: CampDestination.check) { row("Lager-Check", symbol: "checkmark.seal") } }
+                    NavigationLink(value: CampDestination.check) { row("Lager-Check", symbol: "checkmark.seal") }
                 }
                 Section("Einteilung") {
                     NavigationLink(value: CampDestination.rooms) { row("Zimmer und Zelte", symbol: "bed.double") }
@@ -37,9 +35,8 @@ struct CampMoreSheet: View {
                     NavigationLink(value: CampDestination.count) { row("Abzählen", symbol: "checklist") }
                 }
                 Section("Im Lager") {
-                    if active.role == .campLeader { NavigationLink(value: CampDestination.attendance) { row("Anwesenheit", symbol: "checklist.checked") } }
+                    NavigationLink(value: CampDestination.attendance) { row("Anwesenheit", symbol: "checklist.checked") }
                     NavigationLink(value: CampDestination.dayPages) { row("Tagesseiten", symbol: "doc.text") }
-                    if onSite.seesShopping { NavigationLink(value: CampDestination.shopping) { row("Einkaufsliste", symbol: "cart") } }
                     NavigationLink(value: CampDestination.packing) { row("Packliste", symbol: "suitcase") }
                     NavigationLink(value: CampDestination.emergency) { row("Notfall", symbol: "cross") }
                     NavigationLink(value: CampDestination.infos) { row("Infos", symbol: "info.circle") }
@@ -47,7 +44,7 @@ struct CampMoreSheet: View {
                 Section("Ablage") {
                     NavigationLink(value: CampDestination.documents) { row("Dokumente", symbol: "doc") }
                     if storage.seesAddressBook { NavigationLink(value: CampDestination.addressBook) { row("Adressbuch", symbol: "person.crop.rectangle") } }
-                    if active.role == .campLeader || active.role == .leader { NavigationLink(value: CampDestination.handouts) { row("Aushänge", symbol: "printer") } }
+                    NavigationLink(value: CampDestination.handouts) { row("Aushänge", symbol: "printer") }
                     NavigationLink(value: CampDestination.search) { row("Suche", symbol: "magnifyingglass") }
                 }
                 Section("Weiteres") {
@@ -80,7 +77,6 @@ struct CampMoreSheet: View {
                 case .shifts: CampShiftsView(personId: profile.id)
                 case .attendance: CampAttendanceView(profile: profile)
                 case .dayPages: CampDayListView(profile: profile)
-                case .shopping: CampShoppingView()
                 case .packing: CampPackingView()
                 case .emergency: CampEmergencyView()
                 case .infos: CampInfosView()

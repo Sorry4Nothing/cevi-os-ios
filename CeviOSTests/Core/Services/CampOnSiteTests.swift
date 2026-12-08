@@ -26,9 +26,6 @@ private let meetingTeamJSON = #"{"id":"\#(uuid1)","version":1,"datum":"2027-07-1
 private let shiftJSON = """
 {"id":"\(uuid1)","version":1,"dienstId":"\(uuid2)","lagertagId":"\(uuid3)","datum":"2027-07-12","tagesabschnittId":"\(uuid3)","personId":"\(uuid2)","teilnehmerId":null,"name":"Pat Muster","ceviName":null,"stufe":null}
 """
-private let itemJSON = """
-{"id":"\(uuid1)","version":3,"name":"Reis","menge":2.5,"einheit":"kg","warengruppe":"vorrat","einkaeuferPersonId":"\(uuid2)","einkaeufer":\(personJSON),"erledigt":false}
-"""
 private let packingPointJSON = #"{"id":"\#(uuid1)","version":1,"abschnitt":"Kleider","text":"Regenjacke","nurLagerleitung":false,"reihenfolge":0,"zustand":"abgehakt"}"#
 private let ownPointJSON = #"{"id":"\#(uuid2)","abschnitt":"Kleider","text":"Mütze","abgehakt":true,"reihenfolge":1}"#
 private let contactJSON = #"{"quelle":"eintrag","id":"\#(uuid1)","version":2,"funktion":"Lagerarzt","personId":null,"name":"Dr. Muster","ceviName":null,"telefon":"000 000 00 00","reihenfolge":0}"#
@@ -115,31 +112,6 @@ struct CampOnSiteModelTests {
         #expect(try decode(CampToday.self, String(decoding: JSONEncoder.api.encode(today), as: UTF8.self)) == today)
         let week = try decode(CampMyWeek.self, #"{"von":"2027-07-12","bis":"2027-07-18","aufgaben":null,"schichten":[{"id":"\#(uuid1)","version":1,"dienstId":"\#(uuid2)","lagertagId":"\#(uuid3)","datum":"2027-07-12","tagesabschnittId":"\#(uuid3)","personId":null,"teilnehmerId":"\#(uuid2)","name":"Mia Muster","ceviName":null,"stufe":"Wölfe","dienst":null}],"hoecks":null}"#)
         #expect(try decode(CampMyWeek.self, String(decoding: JSONEncoder.api.encode(week), as: UTF8.self)) == week)
-    }
-
-    @Test func shoppingDecodesAndGroups() throws {
-        let page = try decode(CampShoppingPage.self, """
-        {"artikel":[\(itemJSON),{"id":"\(uuid2)","version":1,"name":"Brot","menge":null,"einheit":null,"warengruppe":"brot","einkaeuferPersonId":null,"einkaeufer":null,"erledigt":true},
-                    {"id":"\(uuid3)","version":1,"name":"Salz","menge":1,"einheit":null,"warengruppe":"neu","einkaeuferPersonId":null,"einkaeufer":null,"erledigt":false}],"naechster":null}
-        """)
-        #expect(page.items[0].amount == 2.5 && page.items[0].buyer?.name == "Pat Muster" && page.items[1].amount == nil && page.items[1].done && page.items[2].group == .unknown)
-        #expect(page.byGroup.map(\.group) == [.bread, .pantry] || page.byGroup.map(\.group) == [.bread, .pantry, .unknown])
-        #expect(page.byGroup.first?.items.first?.name == "Brot")
-    }
-
-    @Test func shoppingTotalsDecode() throws {
-        let page = try decode(CampShoppingTotalPage.self, #"{"artikel":[{"name":"Reis","menge":3,"einheit":"kg","warengruppe":"vorrat","einkaeuferPersonId":null,"einkaeufer":null,"erledigt":false,"anzahl":2,"eintraege":[{"id":"\#(uuid1)","version":1},{"id":"\#(uuid2)","version":4}]}],"naechster":"\#(uuid3)"}"#)
-        #expect(page.items.first?.count == 2 && page.items.first?.entries.last?.version == 4 && page.next != nil)
-        let suggestions = try decode(CampShoppingSuggestionList.self, #"{"vorschlaege":[{"name":"Reis","haeufigkeit":4}]}"#)
-        #expect(suggestions.suggestions.first?.frequency == 4)
-    }
-
-    @Test func shoppingPatchSendsOnlyWhatChanged() throws {
-        let tick = try encoded(CampShoppingPatch(version: 3, done: true))
-        #expect(Set(tick.keys) == ["version", "erledigt"] && tick["erledigt"] as? Bool == true)
-        let clear = try encoded(CampShoppingPatch(version: 3, amount: .clear, buyerPersonId: .clear))
-        #expect(clear["menge"] is NSNull && clear["einkaeuferPersonId"] is NSNull && clear["einheit"] == nil)
-        #expect(CampShoppingBuyerFilter.me.queryValue == "ich" && CampShoppingBuyerFilter.person(UUID(uuidString: uuid1)!).queryValue == uuid1)
     }
 
     @Test func packingListDecodesTemplateAndOwnPoints() throws {
@@ -237,26 +209,6 @@ struct CampOnSiteServiceTests {
         StubProtocol.register(host: host) { _ in (403, [:], Data(#"{"code":"KEIN_RECHT","message":"x"}"#.utf8)) }
         let client = APIClient(baseURL: URL(string: "https://\(host)")!, appVersion: "1.0.0", cookieStore: InMemoryCookieStore(["s": "1"]), session: APIClient.makeSession(protocolClasses: [StubProtocol.self]))
         do { _ = try await client.campToday(campId: camp); Issue.record("expected 403") } catch let error as APIError { #expect(error.kind == .forbidden) }
-    }
-
-    @Test func shoppingRoutes() async throws {
-        var r = try await sent(#"{"artikel":[],"naechster":null}"#) { _ = try await $0.campShopping(campId: camp, buyer: .me, done: false, after: other, limit: 20) }
-        #expect(r.method == "GET" && r.path == campPath + "/einkauf" && r.query["einkaeufer"] == "ich" && r.query["erledigt"] == "false" && r.query["limit"] == "20" && r.query["nach"] == otherText)
-        r = try await sent(#"{"artikel":[],"naechster":null}"#) { _ = try await $0.campShoppingTotals(campId: camp, buyer: .person(other), done: true) }
-        #expect(r.path == campPath + "/einkauf/zusammen" && r.query["einkaeufer"] == otherText && r.query["erledigt"] == "true")
-        var names: [CampShoppingSuggestion] = []
-        r = try await sent(#"{"vorschlaege":[{"name":"Reis","haeufigkeit":2}]}"#) { names = try await $0.campShoppingSuggestions(campId: camp, prefix: "Re", limit: 5) }
-        #expect(r.path == campPath + "/einkauf/vorschlaege" && r.query["q"] == "Re" && r.query["limit"] == "5" && names.count == 1)
-        r = try await sent(#"{"vorschlaege":[]}"#) { _ = try await $0.campShoppingSuggestions(campId: camp, prefix: "") }
-        #expect(r.query["q"] == nil && r.query["limit"] == "10")
-        r = try await sent(itemJSON) { _ = try await $0.campShoppingItem(campId: camp, itemId: id) }
-        #expect(r.path == campPath + "/einkauf/" + idText)
-        r = try await sent(status: 201, itemJSON) { _ = try await $0.createCampShoppingItem(campId: camp, CampShoppingCreate(name: "Reis", amount: 2.5, unit: "kg", group: .pantry)) }
-        #expect(r.method == "POST" && r.body?["menge"] as? Double == 2.5 && r.body?["warengruppe"] as? String == "vorrat" && r.body?["einkaeuferPersonId"] == nil)
-        r = try await sent(itemJSON) { _ = try await $0.updateCampShoppingItem(campId: camp, itemId: id, CampShoppingPatch(version: 3, done: true)) }
-        #expect(r.method == "PATCH" && r.body?["erledigt"] as? Bool == true && r.body?["version"] as? Int == 3)
-        r = try await sent(status: 204, "") { try await $0.deleteCampShoppingItem(campId: camp, itemId: id, version: 3) }
-        #expect(r.method == "DELETE" && r.query["version"] == "3")
     }
 
     @Test func packingRoutes() async throws {
