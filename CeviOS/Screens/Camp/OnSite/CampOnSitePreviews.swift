@@ -119,33 +119,6 @@ enum CampOnSitePreview {
         return NavigationStack { CampDayPageScreen(model: model) }.environment(active)
     }
 
-    // MARK: L28 Shopping
-
-    private static func item(_ n: Int, _ name: String, _ amount: Double, _ unit: String, _ group: String, buyer: String, done: Bool = false) -> CampShoppingItem {
-        CampPreview.decode("""
-        {"id":"\(uuid(40, n))","version":1,"name":"\(name)","menge":\(amount),"einheit":"\(unit)","warengruppe":"\(group)","einkaeuferPersonId":"\(uuid(13, buyer == "Jonas" ? 2 : 4))",
-         "einkaeufer":{"id":"\(uuid(13, buyer == "Jonas" ? 2 : 4))","name":"\(buyer)","ceviName":null},"erledigt":\(done)}
-        """)
-    }
-
-    static func shopping(phase: CampPhase = .loaded, empty: Bool = false, offline: Bool = false, error: String? = nil, notice: CampRosterModel.Notice? = nil,
-                         status: String = "aktiv", role: CampRole = .leader, adding: Bool = false) -> some View {
-        let active = environment(role, status, offline: offline)
-        let model = CampShoppingModel(active: active)
-        model.items = empty ? [] : [item(1, "Äpfel", 6, "kg", "obst_gemuese", buyer: "Jonas"), item(2, "Rüebli", 4, "kg", "obst_gemuese", buyer: "Jonas"),
-                                    item(3, "Reis", 12, "kg", "vorrat", buyer: "Tim"), item(4, "Teigwaren", 8, "kg", "vorrat", buyer: "Tim"), item(5, "Milch", 24, "l", "milch_kaese", buyer: "Jonas")]
-        finish(model, phase: phase, offline: offline, error: error, notice: notice)
-        if notice != nil { model.lastTicked = model.items.first }
-        return Group {
-            if adding {
-                CampShoppingAddSheet(model: { model.suggestions = [CampShoppingSuggestion(name: "Reibkäse", frequency: 3)]; return model }()) {}
-            } else {
-                NavigationStack { CampShoppingScreen(model: model) }
-            }
-        }
-        .environment(active)
-    }
-
     // MARK: L29 Packing
 
     static func packing(phase: CampPhase = .loaded, empty: Bool = false, offline: Bool = false, status: String = "aktiv", role: CampRole = .campLeader) -> some View {
@@ -165,7 +138,7 @@ enum CampOnSitePreview {
     // MARK: L30 Emergency
 
     static func emergency(phase: CampPhase = .loaded, offline: Bool = false, status: String = "aktiv", noAddress: Bool = false) -> some View {
-        let active = environment(.team, status, offline: offline)
+        let active = environment(.leader, status, offline: offline)
         let model = CampEmergencyModel(active: active)
         model.emergency = CampPreview.decode("""
         {"adresse":{"ort":\(noAddress ? "null" : "\"Lagerhaus Beispielberg\""),"adresse":\(noAddress ? "null" : "\"Waldweg 1, 0000 Beispielberg\""),"kartenLink":null},
@@ -211,10 +184,10 @@ enum CampOnSitePreview {
 #Preview("L26 Ohne Netz") { CampOnSitePreview.attendance(offline: true) }
 #Preview("L26 Aktion läuft") { CampOnSitePreview.attendance(busy: true) }
 #Preview("L26 Fehler beim Speichern") { CampOnSitePreview.attendance(error: "Deine Eingabe ist noch da. Versuche es nochmals.") }
-#Preview("L26 Anfrage nötig") { CampOnSitePreview.attendance(role: .team, pending: true) }
+#Preview("L26 Anfrage nötig") { CampOnSitePreview.attendance(role: .leader, pending: true) }
 #Preview("L26 Anfragen der Lagerleitung") { CampOnSitePreview.attendance(requests: true) }
-#Preview("L26 Nur eigene Zeile") { CampOnSitePreview.attendance(role: .team) }
-#Preview("L26 Nur eigene Zeile Nacht") { CampOnSitePreview.attendance(role: .team).preferredColorScheme(.dark) }
+#Preview("L26 Nur eigene Zeile") { CampOnSitePreview.attendance(role: .leader) }
+#Preview("L26 Nur eigene Zeile Nacht") { CampOnSitePreview.attendance(role: .leader).preferredColorScheme(.dark) }
 #Preview("L26 Abgeschlossen") { CampOnSitePreview.attendance(status: "abgeschlossen") }
 #Preview("L26 Textgrösse AX3") { CampOnSitePreview.attendance().dynamicTypeSize(.accessibility3) }
 
@@ -227,16 +200,6 @@ enum CampOnSitePreview {
 #Preview("L27 Abgeschlossen") { CampOnSitePreview.dayPage(status: "abgeschlossen") }
 #Preview("L27 Textgrösse AX3") { CampOnSitePreview.dayPage().dynamicTypeSize(.accessibility3) }
 
-#Preview("L28 Normal") { CampOnSitePreview.shopping() }
-#Preview("L28 Nacht") { CampOnSitePreview.shopping().preferredColorScheme(.dark) }
-#Preview("L28 Laden") { CampOnSitePreview.shopping(phase: .loading) }
-#Preview("L28 Leer") { CampOnSitePreview.shopping(empty: true) }
-#Preview("L28 Fehler") { CampOnSitePreview.shopping(phase: .failed(state: nil, text: "x")) }
-#Preview("L28 Ohne Netz") { CampOnSitePreview.shopping(offline: true) }
-#Preview("L28 Artikel hinzufügen") { CampOnSitePreview.shopping(adding: true) }
-#Preview("L28 Fehler beim Speichern") { CampOnSitePreview.shopping(error: "Deine Eingabe ist noch da. Versuche es nochmals.") }
-#Preview("L28 Rückgängig") { CampOnSitePreview.shopping(notice: .init(title: "Reis abgehakt.")) }
-#Preview("L28 Textgrösse AX3") { CampOnSitePreview.shopping().dynamicTypeSize(.accessibility3) }
 
 #Preview("L29 Normal") { CampOnSitePreview.packing() }
 #Preview("L29 Nacht") { CampOnSitePreview.packing().preferredColorScheme(.dark) }
@@ -262,7 +225,6 @@ enum CampOnSitePreview {
 #Preview("L32 Fehler") { CampOnSitePreview.infos(phase: .failed(state: nil, text: "x")) }
 #Preview("L32 Ohne Netz") { CampOnSitePreview.infos(offline: true) }
 #Preview("L32 Sortieren") { CampOnSitePreview.infos(reordering: true) }
-#Preview("L32 Für die Lagerleitung") { CampOnSitePreview.infos(role: .team) }
 #Preview("L32 Abgeschlossen") { CampOnSitePreview.infos(status: "abgeschlossen") }
 #Preview("L32 Textgrösse AX3") { CampOnSitePreview.infos().dynamicTypeSize(.accessibility3) }
 #endif

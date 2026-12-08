@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What the role may do in the on-site screens (attendance, shopping, packing, infos). The defaults of the rights matrix
+/// What the role may do in the on-site screens (attendance, packing, infos). The defaults of the rights matrix
 /// (`docs/lager.md`): the app shows only these actions, the server decides again. A missing action is a missing button.
 nonisolated struct CampOnSiteRights: Equatable, Sendable {
     let role: CampRole?
@@ -8,21 +8,16 @@ nonisolated struct CampOnSiteRights: Equatable, Sendable {
     let readOnly: Bool
 
     private var isLead: Bool { role == .campLeader }
-    private var isLeadership: Bool { role == .campLeader || role == .leader }
+    private var isMember: Bool { role != nil }
 
     /// The camp leadership reads and sets the whole matrix; everybody else sees the own row.
     var readsMatrix: Bool { isLead }
-    var setsAttendance: Bool { !readOnly && (isLeadership || role == .team) }
+    var setsAttendance: Bool { !readOnly && isMember }
     var decidesRequests: Bool { !readOnly && isLead }
-    /// The shopping list is not for the team (the server answers 403 by default).
-    var seesShopping: Bool { isLeadership }
-    var editsShopping: Bool { !readOnly && isLeadership }
     /// Everybody with a role ticks the own copy; only the camp leadership writes the template.
-    var ticksPacking: Bool { !readOnly && role != nil && role != .readOnly }
+    var ticksPacking: Bool { !readOnly && isMember }
     var editsPackingTemplate: Bool { !readOnly && isLead }
     var reordersInfos: Bool { !readOnly && isLead }
-    /// Some info sections are for the camp leadership only: the others are told that they see the rest.
-    var seesAllInfos: Bool { isLeadership }
 }
 
 extension CampRosterModel {
@@ -66,14 +61,6 @@ nonisolated enum CampOnSiteText {
         case .rain: String(localized: "Starker Regen möglich")
         case .unknown: nil
         }
-    }
-
-    /// «6 kg», «12»; without an amount `nil`.
-    static func amount(_ amount: Double?, unit: String?) -> String? {
-        guard let amount else { return nil }
-        let number = amount.formatted(.number.locale(Locale(identifier: "de_CH")).precision(.fractionLength(0...3)).grouping(.never))
-        guard let unit = CampRosterText.trimmed(unit) else { return number }
-        return "\(number) \(unit)"
     }
 
     static func value(_ value: CampAttendanceValue) -> String {

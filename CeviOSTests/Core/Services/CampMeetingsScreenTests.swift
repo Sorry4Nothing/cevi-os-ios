@@ -49,8 +49,7 @@ struct CampCommsRightsTests {
         func rights(_ role: CampRole, readOnly: Bool = false) -> CampCommsRights { CampCommsRights(role: role, readOnly: readOnly) }
         #expect(rights(.campLeader).editsMeetings && rights(.campLeader).readsInbox && rights(.campLeader).answersInbox)
         #expect(rights(.leader).editsNotices && !rights(.leader).readsInbox)
-        #expect(rights(.team).interacts && !rights(.team).editsMeetings && !rights(.team).seesAllMeetings && !rights(.team).readsProtocols)
-        #expect(!rights(.readOnly).interacts && rights(.readOnly).readsProtocols && !rights(.readOnly).editsProtocols)
+        #expect(rights(.leader).interacts && rights(.leader).editsMeetings && rights(.leader).readsProtocols)
         let closed = rights(.campLeader, readOnly: true)
         #expect(!closed.editsMeetings && !closed.editsNotices && !closed.interacts && !closed.answersInbox && closed.readsInbox)
     }
@@ -83,7 +82,7 @@ struct CampMeetingsModelTests {
     @Test func failureWithoutDataShowsTheState() async throws {
         let host = host()
         stub(host) { _ in (403, #"{"code":"X","message":"Nein"}"#) }
-        let model = CampMeetingsModel(active: try active(.team, host: host))
+        let model = CampMeetingsModel(active: try active(.leader, host: host))
         await model.load()
         if case .failed(let state, _) = model.phase { #expect(state == .noAccess) } else { Issue.record("expected failure") }
     }
@@ -103,10 +102,10 @@ struct CampMeetingsModelTests {
         #expect(post.url?.path == "/api/v1/lager/\(campUUID.uuidString.lowercased())/hoecks" && body(post).contains("\"titel\":\"Hoeck 6\""))
     }
 
-    @Test func teamCannotCreate() async throws {
+    @Test func closedCampCannotCreate() async throws {
         let host = host()
         stub(host) { _ in (200, Self.pageJSON) }
-        let model = CampMeetingsModel(active: try active(.team, host: host))
+        let model = CampMeetingsModel(active: try active(status: "abgeschlossen", host: host))
         var draft = CampMeetingsModel.Draft()
         draft.title = "X"
         #expect(await !model.create(draft))
@@ -147,12 +146,9 @@ struct CampAgendaAndModeTests {
         #expect(patches.count == 2 && body(patches[1]).lowercased().contains(uid(1)) && body(patches[1]).contains("\"version\":2"))
     }
 
-    @Test func teamAndReadersHaveNoEditButtons() async throws {
+    @Test func closedCampHasNoEditButtons() async throws {
         let host = host()
         stub(host) { _ in (200, meetingJSON(items: [itemJSON(1), itemJSON(2)])) }
-        let reader = CampAgendaModel(active: try active(.readOnly, host: host), meetingId: meetingUUID)
-        await reader.load()
-        #expect(!reader.canEdit && !reader.canMove(reader.items[0], by: 1))
         let closed = CampAgendaModel(active: try active(status: "abgeschlossen", host: host), meetingId: meetingUUID)
         await closed.load()
         #expect(!closed.canEdit)
@@ -214,14 +210,5 @@ struct CampProtocolModelTests {
         model.draft.title = "Neu"
         await model.save()
         #expect(model.saveFailed && model.draft.title == "Neu" && model.isDirty)
-    }
-
-    @Test func teamCannotReadProtocols() async throws {
-        let host = host()
-        stub(host) { _ in (200, "{}") }
-        let model = CampProtocolModel(active: try active(.team, host: host), meetingId: meetingUUID)
-        await model.load()
-        if case .failed(let state, _) = model.phase { #expect(state == .noAccess) } else { Issue.record("expected failure") }
-        #expect(StubProtocol.requests(host: host).isEmpty)
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Root of the Start tab: L2 for leads, L3 for the team.
+/// Root of the Start tab: L2.
 struct CampStartView: View {
     let profile: Profile
     let openTasks: () -> Void
@@ -60,7 +60,7 @@ struct CampStartScreen: View {
 
     @ViewBuilder private var content: some View {
         switch model.phase {
-        case .loading: LoadingView(label: model.isLead ? "Start wird geladen" : "Dein Bereich wird geladen")
+        case .loading: LoadingView(label: "Start wird geladen")
         case .failed(let state, _):
             if let state, state.isFullScreen, state != .offline { CampStateView(state: state) { Task { await model.load() } } }
             else { StateView.failure { Task { await model.load() } } }
@@ -72,15 +72,14 @@ struct CampStartScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 CampBannerStack(staleSince: model.isOffline ? model.loadedAt : nil)
-                if !model.isLead { Text("Mein Bereich").font(.subheadline).foregroundStyle(Color.ceviOnSurfaceVariant) }
                 countdown
                 today
-                if model.isLead, let warning = model.weatherWarning {
+                if let warning = model.weatherWarning {
                     Label(warning, systemImage: "cloud.bolt").font(.headline).foregroundStyle(Color.ceviOnWarningContainer)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(Spacing.s4)
                         .background(Color.ceviWarningContainer, in: Radius.shape(Radius.md)).accessibilityElement(children: .combine)
                 }
-                if model.isLead { lead } else { team }
+                lead
                 meeting
             }
             .padding(Spacing.s4)
@@ -89,7 +88,7 @@ struct CampStartScreen: View {
         .refreshable { await model.load() }
         .ceviScreenBackground()
         .safeAreaInset(edge: .bottom) {
-            if model.isLead && model.canCreate {
+            if model.canCreate {
                 CampNewTaskButton(title: "Schnell erfassen") { showsQuickEntry = true }.frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, Spacing.s4)
             }
         }
@@ -126,7 +125,7 @@ struct CampStartScreen: View {
             if let camp = active.camp {
                 Text(CampFormat.dates(from: camp.from, to: camp.to) + (camp.place.map { ", \($0)" } ?? "")).foregroundStyle(Color.ceviOnSurfaceVariant)
             }
-            if model.isLead, let percent = model.percentDone, let tasks = model.start?.progress.tasks {
+            if let percent = model.percentDone, let tasks = model.start?.progress.tasks {
                 ProgressView(value: Double(percent), total: 100).tint(Color.ceviSwitchOn)
                     .accessibilityLabel(Text("Fortschritt")).accessibilityValue(Text("\(percent) Prozent erledigt"))
                 HStack(spacing: Spacing.s4) {
@@ -157,31 +156,6 @@ struct CampStartScreen: View {
         }
     }
 
-    /// L3: what is meant for the team member. Dienste and tasks come from «Meine Woche».
-    @ViewBuilder private var team: some View {
-        let shifts = model.shifts, tasks = model.ownTasks
-        if shifts.isEmpty && tasks.isEmpty && model.nextMeeting == nil {
-            StateView(symbol: "tray", title: "Noch nichts für dich", message: "Dienste, Zimmer und Fahrten erscheinen, sobald die Lagerleitung sie einteilt.").frame(minHeight: 320)
-        }
-        if !shifts.isEmpty {
-            Text("Meine Dienste").font(.headline).foregroundStyle(Color.ceviOnSurfaceVariant).accessibilityAddTraits(.isHeader)
-            ForEach(shifts) { own in
-                VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text(own.duty?.name ?? String(localized: "Dienst")).font(.title(.cardTitle)).foregroundStyle(Color.ceviOnSurface)
-                    Text(CampTaskText.day(own.shift.date)).font(.subheadline).foregroundStyle(Color.ceviOnSurfaceVariant)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).ceviCard().accessibilityElement(children: .combine)
-            }
-        }
-        if !tasks.isEmpty {
-            Text("Meine Aufgaben").font(.headline).foregroundStyle(Color.ceviOnSurfaceVariant).accessibilityAddTraits(.isHeader)
-            ForEach(tasks) { task in
-                CampTaskRow(task: task, today: model.now(), rights: CampTaskRights(role: active.role, readOnly: active.isReadOnly, personId: personId),
-                            open: { path.append(.task(task.id)) })
-            }
-        }
-    }
-
     @ViewBuilder private var meeting: some View {
         if let next = model.nextMeeting {
             Text("Nächster Hoeck").font(.headline).foregroundStyle(Color.ceviOnSurfaceVariant).accessibilityAddTraits(.isHeader)
@@ -203,11 +177,4 @@ struct CampStartScreen: View {
 #Preview("L2 Ohne Netz") { CampPreview.startScreen(waiting: 3, offline: true) }
 #Preview("L2 Abgeschlossen") { CampPreview.startScreen(status: "abgeschlossen") }
 #Preview("L2 Textgrösse AX3") { CampPreview.startScreen().dynamicTypeSize(.accessibility3) }
-#Preview("L3 Normal") { CampPreview.startScreen(role: .team) }
-#Preview("L3 Nacht") { CampPreview.startScreen(role: .team).preferredColorScheme(.dark) }
-#Preview("L3 Laden") { CampPreview.startScreen(role: .team, phase: .loading) }
-#Preview("L3 Leer") { CampPreview.startScreen(role: .team, empty: true) }
-#Preview("L3 Fehler") { CampPreview.startScreen(role: .team, phase: .failed(state: nil, text: "x")) }
-#Preview("L3 Ohne Netz") { CampPreview.startScreen(role: .team, offline: true) }
-#Preview("L3 Abgeschlossen") { CampPreview.startScreen(role: .team, status: "abgeschlossen") }
 #endif

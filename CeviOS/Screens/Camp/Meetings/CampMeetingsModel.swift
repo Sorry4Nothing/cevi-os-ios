@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// L11: the meetings (Höcks) of the camp. Leads see all of them; the team sees the team meetings in the short form.
+/// L11: the meetings (Höcks) of the camp. A meeting the server answers in the short form shows date, time, title and place.
 @MainActor @Observable
 final class CampMeetingsModel {
     /// A meeting in either shape the server answers.

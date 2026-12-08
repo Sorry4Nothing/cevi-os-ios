@@ -8,16 +8,15 @@ nonisolated struct CampCommsRights: Equatable, Sendable {
     let readOnly: Bool
 
     private var isLead: Bool { role == .campLeader }
-    private var edits: Bool { role == .campLeader || role == .leader }
+    private var edits: Bool { role != nil }
 
-    /// The team sees the team meetings in the short form only.
-    var seesAllMeetings: Bool { role == .campLeader || role == .leader || role == .readOnly }
+    var seesAllMeetings: Bool { edits }
     var editsMeetings: Bool { !readOnly && edits }
     var readsProtocols: Bool { seesAllMeetings }
     var editsProtocols: Bool { !readOnly && edits }
     var editsNotices: Bool { !readOnly && edits }
     /// Votes and reactions.
-    var interacts: Bool { !readOnly && (edits || role == .team) }
+    var interacts: Bool { !readOnly && edits }
     var readsInbox: Bool { isLead }
     var answersInbox: Bool { !readOnly && isLead }
 }

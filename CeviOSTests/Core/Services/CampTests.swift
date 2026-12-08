@@ -6,13 +6,13 @@ struct CampModelsTests {
     private static let campJSON = """
     {"id":"0190a000-0000-7000-8000-000000000001","titel":"Sommerlager","von":"2027-07-10","bis":"2027-07-17",
      "vorbereitungAb":null,"ort":"Beispielwald","adresse":null,"status":"aktiv","farbe":"#003973","logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},
-     "rolle":"team"
+     "rolle":"leitung"
     """
 
     @Test func listEntryIsDecodedWithRole() throws {
         let json = Self.campJSON + "}"
         let entry = try JSONDecoder.api.decode(CampListEntry.self, from: Data(json.utf8))
-        #expect(entry.role == .team)
+        #expect(entry.role == .leader)
         #expect(entry.camp.title == "Sommerlager")
         #expect(entry.camp.status == .active)
         #expect(entry.camp.preparationFrom == nil)
@@ -28,25 +28,24 @@ struct CampModelsTests {
     }
 
     @Test func unknownRoleIsRejected() {
-        let json = Self.campJSON.replacing("\"team\"", with: "\"chef\"") + "}"
+        let json = Self.campJSON.replacing("\"leitung\"", with: "\"team\"") + "}"
         #expect(throws: DecodingError.self) { try JSONDecoder.api.decode(CampListEntry.self, from: Data(json.utf8)) }
     }
 
     private static let rightsJSON = """
     {"rechte":[
-      {"recht":"aufgaben.bearbeiten","bedeutung":"Aufgaben bearbeiten","standard":{"leitung":true,"team":false,"lesen":false},
-       "aktuell":{"leitung":true,"team":true,"lesen":false}},
-      {"recht":"pinnwand.lesen","bedeutung":"Pinnwand lesen","standard":{"leitung":true,"team":true,"lesen":true},
-       "aktuell":{"leitung":true,"team":true,"lesen":true}}]}
+      {"recht":"aufgaben.bearbeiten","bedeutung":"Aufgaben bearbeiten","standard":{"leitung":true},
+       "aktuell":{"leitung":false}},
+      {"recht":"pinnwand.lesen","bedeutung":"Pinnwand lesen","standard":{"leitung":true},
+       "aktuell":{"leitung":true}}]}
     """
 
     @Test func campLeadMayDoEverythingOthersFollowTheMatrix() throws {
         let rights = try JSONDecoder.api.decode(CampRights.self, from: Data(Self.rightsJSON.utf8))
         #expect(rights.allows("aufgaben.bearbeiten", role: .campLeader))
         #expect(rights.allows("irgendwas.neues", role: .campLeader))
-        #expect(rights.allows("aufgaben.bearbeiten", role: .team))
-        #expect(!rights.allows("aufgaben.bearbeiten", role: .readOnly))
-        #expect(rights.allows("pinnwand.lesen", role: .readOnly))
+        #expect(!rights.allows("aufgaben.bearbeiten", role: .leader))
+        #expect(rights.allows("pinnwand.lesen", role: .leader))
     }
 
     @Test func unknownRightIsRefusedForEveryoneButTheCampLead() throws {

@@ -22,17 +22,13 @@ nonisolated struct CampTaskRights: Equatable, Sendable {
     let readOnly: Bool
     let personId: UUID?
 
-    private var edits: Bool { !readOnly && (role == .campLeader || role == .leader) }
+    private var edits: Bool { !readOnly && role != nil }
     var canCreate: Bool { edits }
     var canEdit: Bool { edits }
     var canDelete: Bool { !readOnly && role == .campLeader }
     var canMerge: Bool { canDelete }
-    /// Leads change every status; the team only that of the own tasks.
-    func canSetStatus(_ task: CampTask) -> Bool {
-        edits || (!readOnly && role == .team && personId != nil && task.responsibleId == personId)
-    }
-    /// The task list is for leads; the team reaches its own tasks on the start page.
-    var seesTaskList: Bool { role == .campLeader || role == .leader }
+    /// Every member changes every status; the server decides again.
+    func canSetStatus(_ task: CampTask) -> Bool { edits }
 }
 
 nonisolated enum CampTaskTab: String, CaseIterable, Identifiable, Sendable {

@@ -38,10 +38,9 @@ enum CampCommsPreview {
         let active = CampPreview.active(role: role, status: status, waiting: waiting, offline: offline)
         let model = CampMeetingsModel(active: active)
         model.now = { today }
-        let team = role == .team
-        model.setPreview(phase: phase, rows: empty ? [] : [row(5, "Hoeck 5", "2027-05-26", place: "Pfadiheim Beispielwald", agenda: team ? nil : 5),
-                                                          row(6, "Hoeck 6", "2027-06-09", place: "Online", agenda: team ? nil : 2),
-                                                          row(4, "Hoeck 4", "2027-05-12", place: "Pfadiheim Beispielwald", agenda: team ? nil : 6, hasProtocol: !team)], offline: offline)
+        model.setPreview(phase: phase, rows: empty ? [] : [row(5, "Hoeck 5", "2027-05-26", place: "Pfadiheim Beispielwald", agenda: 5),
+                                                          row(6, "Hoeck 6", "2027-06-09", place: "Online", agenda: 2),
+                                                          row(4, "Hoeck 4", "2027-05-12", place: "Pfadiheim Beispielwald", agenda: 6, hasProtocol: true)], offline: offline)
         return NavigationStack { CampMeetingsScreen(model: model) }.environment(active)
     }
 
@@ -137,7 +136,6 @@ enum CampCommsPreview {
         let active = CampPreview.active()
         let model = CampNoticeFormModel(active: active)
         model.title = "Welcher Ausflug am Mittwoch?"
-        model.roles = [.leadership]
         model.options = inputError == nil ? ["Schwimmen", "Wanderung"] : ["Schwimmen", ""]
         model.visibleUntil = DateFormats.calendarDay("2027-07-01")
         model.setPreview(inputError: inputError, saveError: saveError, saving: saving)

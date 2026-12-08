@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// L20: rooms and tents. The camp leadership places and removes people; the team sees names only.
+/// L20: rooms and tents. The camp leadership places and removes people; the short shape of the server has names only.
 @MainActor @Observable
 final class CampRoomsModel: CampRosterModel {
     struct Member: Equatable, Identifiable {

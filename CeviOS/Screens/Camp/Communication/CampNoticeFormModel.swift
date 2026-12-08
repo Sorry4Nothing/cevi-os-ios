@@ -7,8 +7,6 @@ final class CampNoticeFormModel {
     @ObservationIgnored var now: () -> Date = { Date() }
     var title = ""
     var text = ""
-    /// Empty: for everybody.
-    var roles: Set<CampNoticeRole> = []
     var options: [String] = ["", ""]
     var multiple = false
     var important = false
@@ -64,7 +62,6 @@ final class CampNoticeFormModel {
             body.important = important
             body.pinned = pinned
             if let visibleUntil { body.visibleUntil = DateFormats.calendar.date(byAdding: .day, value: 1, to: DateFormats.calendar.startOfDay(for: visibleUntil)) }
-            if !roles.isEmpty { body.recipients = CampNoticeTarget(roles: roles.sorted { $0.rawValue < $1.rawValue }) }
             switch await CampCommsWrite.run({ try await client.createCampNotice(campId: campId, body) }) {
             case .done(let notice): createdNotice = notice
             case .invalid(let text): inputError = text; return false

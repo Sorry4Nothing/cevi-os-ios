@@ -46,7 +46,7 @@ private nonisolated struct FixedCookieStore: CookieStore {
 
 /// Simulated, stateful in-memory server for the UI tests. Serves every endpoint the app uses with fictional data
 /// (invented names, `example.org`). The persona follows the username typed at sign-in: `eltern…` parent with two
-/// children, `leitung…` unit leader and camp lead, `team…` unit leader and camp team, `neu…` first sign-in; anything else is a parent. Any non-empty password is accepted; there are no credentials anywhere.
+/// children, `leitung…` unit leader and camp lead, `team…` unit leader and camp leader (not camp lead), `neu…` first sign-in; anything else is a parent. Any non-empty password is accepted; there are no credentials anywhere.
 nonisolated final class UITestBackend: URLProtocol {
     static let sessionCookie = "cevi_session"
     static let seededToken = "seeded"

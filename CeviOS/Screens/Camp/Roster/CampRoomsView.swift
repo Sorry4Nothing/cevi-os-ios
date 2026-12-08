@@ -133,7 +133,6 @@ struct CampRoomsScreen: View {
 #Preview("L20 Ohne Netz") { CampRosterPreview.rooms(offline: true) }
 #Preview("L20 Fehler beim Speichern") { CampRosterPreview.rooms(error: "Das hat nicht geklappt. Deine Eingabe ist noch da. Versuche es nochmals.") }
 #Preview("L20 Nur lesen (Leitung)") { CampRosterPreview.rooms(role: .leader) }
-#Preview("L20 Team (nur Namen)") { CampRosterPreview.rooms(role: .team) }
 #Preview("L20 Lager abgeschlossen") { CampRosterPreview.rooms(status: "abgeschlossen") }
 #Preview("L20 Textgrösse AX3") { CampRosterPreview.rooms().dynamicTypeSize(.accessibility3) }
 #endif

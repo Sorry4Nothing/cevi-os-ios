@@ -153,6 +153,5 @@ struct CampNoticesScreen: View {
 #Preview("L16 Fehler") { CampCommsPreview.notices(phase: .failed(state: nil, text: "x")) }
 #Preview("L16 Ohne Netz") { CampCommsPreview.notices(offline: true) }
 #Preview("L16 Lager abgeschlossen") { CampCommsPreview.notices(status: "abgeschlossen") }
-#Preview("L16 Team (ohne Schreibrecht)") { CampCommsPreview.notices(role: .team) }
 #Preview("L16 Textgrösse AX3") { CampCommsPreview.notices().dynamicTypeSize(.accessibility3) }
 #endif

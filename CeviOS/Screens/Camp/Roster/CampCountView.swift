@@ -132,6 +132,5 @@ struct CampCountScreen: View {
 #Preview("L25 Ohne Netz") { CampRosterPreview.count(offline: true) }
 #Preview("L25 Rückgängig") { CampRosterPreview.count(notice: .init(title: "Liste zurückgesetzt.", message: "Alle Haken sind entfernt."), undo: true) }
 #Preview("L25 Gleichzeitig") { CampRosterPreview.count(notice: .init(title: "Schon abgehakt.", message: "Jemand war schneller. Die Liste ist aktuell.")) }
-#Preview("L25 Nur lesen") { CampRosterPreview.count(role: .readOnly) }
 #Preview("L25 Textgrösse AX3") { CampRosterPreview.count().dynamicTypeSize(.accessibility3) }
 #endif

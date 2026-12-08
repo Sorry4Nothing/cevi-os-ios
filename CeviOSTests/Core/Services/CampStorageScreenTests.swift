@@ -49,10 +49,9 @@ struct CampStorageRightsTests {
     @Test func onlyTheCampLeadershipReadsTheAddressBook() {
         func rights(_ role: CampRole, readOnly: Bool = false) -> CampStorageRights { CampStorageRights(role: role, readOnly: readOnly) }
         #expect(rights(.campLeader).seesAddressBook && rights(.campLeader).editsAddressBook)
-        #expect(!rights(.leader).seesAddressBook && !rights(.team).seesAddressBook && !rights(.readOnly).seesAddressBook)
+        #expect(!rights(.leader).seesAddressBook)
         #expect(rights(.campLeader, readOnly: true).seesAddressBook && !rights(.campLeader, readOnly: true).editsAddressBook)
         #expect(rights(.campLeader).searchTypes.contains(.addressBook) && !rights(.leader).searchTypes.contains(.addressBook))
-        #expect(rights(.leader).searchTypes.contains(.shopping) && !rights(.team).searchTypes.contains(.shopping))
     }
 
     @Test func linksAreOnlyOpenedWhenTheyAreHttps() throws {
@@ -106,7 +105,7 @@ struct CampDocumentsModelTests {
     @Test func aFailedLoadShowsTheFailureWithoutContent() async throws {
         let host = host()
         stub(host) { _ in (500, "{}") }
-        let model = CampDocumentsModel(active: try campActive(.team, host: host))
+        let model = CampDocumentsModel(active: try campActive(.leader, host: host))
         await model.load()
         if case .failed = model.phase {} else { Issue.record("expected a failure") }
     }
@@ -181,7 +180,7 @@ struct CampSearchModelTests {
     @Test func searchesWithTheTypeAndShowsOnlyWhatTheServerReturns() async throws {
         let host = host()
         stub(host) { _ in (200, #"{"treffer":[{"typ":"aufgabe","id":"\#(uid(1))","titel":"Offerte","auszug":null},{"typ":"neuerTyp","id":"\#(uid(2))","titel":"x","auszug":"y"}]}"#) }
-        let model = CampSearchModel(active: try campActive(.team, host: host))
+        let model = CampSearchModel(active: try campActive(.leader, host: host))
         model.query = "Offerte"
         model.type = .task
         await model.load()

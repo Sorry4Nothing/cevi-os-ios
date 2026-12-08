@@ -23,10 +23,10 @@ nonisolated enum CampCachePolicy {
     static let root = "/api/v1/lager"
 
     /// First path segment after the camp id. Camp detail, tasks, notice board, day pages, today, schedule, packing list,
-    /// shopping list, emergency, infos, weather. Never: participants, rooms, trips, groups, attendance, count list,
+    /// emergency, infos, weather. Never: participants, rooms, trips, groups, attendance, count list,
     /// address book, anonymous inbox, search, rights table, members, shift plan.
     static let allowedAreas: Set<String> = [
-        "aufgaben", "pinnwand", "tagesseiten", "heute", "meine-woche", "zeitplan", "packliste", "einkauf", "notfall", "infos", "wetter",
+        "aufgaben", "pinnwand", "tagesseiten", "heute", "meine-woche", "zeitplan", "packliste", "notfall", "infos", "wetter",
     ]
     /// Entries bigger than this are not stored.
     static let maxEntryBytes = 1_000_000

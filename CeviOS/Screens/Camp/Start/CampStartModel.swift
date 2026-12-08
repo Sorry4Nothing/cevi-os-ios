@@ -1,6 +1,6 @@
 import Foundation
 
-/// L2 (camp lead) and L3 (team): countdown, progress and what is meant for the person.
+/// L2: countdown, progress and what is meant for the person.
 @MainActor @Observable
 final class CampStartModel {
     /// A meeting in either shape the server answers.
@@ -24,11 +24,8 @@ final class CampStartModel {
 
     init(active: ActiveCamp) { self.active = active }
 
-    /// Leads see the start page of the camp lead (L2); everyone else the team's (L3).
-    var isLead: Bool { active.role == .campLeader || active.role == .leader }
     var canCreate: Bool { CampTaskRights(role: active.role, readOnly: active.isReadOnly, personId: nil).canCreate }
     var ownTasks: [CampTask] { (myWeek?.tasks ?? []).filter { $0.status != .done } }
-    var shifts: [CampOwnShift] { myWeek?.shifts ?? [] }
     var nextMeeting: MeetingInfo? {
         myWeek?.meetings?.compactMap { view -> MeetingInfo? in
             switch view {

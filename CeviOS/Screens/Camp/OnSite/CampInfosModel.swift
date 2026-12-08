@@ -8,8 +8,6 @@ final class CampInfosModel: CampRosterModel {
     var isReordering = false
 
     var canReorder: Bool { onSite.reordersInfos }
-    /// The others are told that some sections are for the camp leadership.
-    var showsRestrictedHint: Bool { !onSite.seesAllInfos }
 
     override func load() async {
         guard let client = active.client, let campId = active.camp?.id else { return }

@@ -158,5 +158,4 @@ struct CampAgendaItemForm: View {
 #Preview("L12 Ohne Netz") { CampCommsPreview.agenda(offline: true) }
 #Preview("L12 Rückgängig") { CampCommsPreview.agenda(notice: .init(title: "«Varia» ist auf dem nächsten Hoeck.", message: nil)) }
 #Preview("L12 Lager abgeschlossen") { CampCommsPreview.agenda(status: "abgeschlossen") }
-#Preview("L12 Ohne Recht (Lesen)") { CampCommsPreview.agenda(role: .readOnly) }
 #endif

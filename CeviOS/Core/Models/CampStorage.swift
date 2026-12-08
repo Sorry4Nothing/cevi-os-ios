@@ -169,7 +169,7 @@ nonisolated struct CampContactPatch: Encodable, Sendable {
 /// The kinds of object a hit can have. An unknown kind decodes as `.unknown`.
 nonisolated enum CampSearchType: String, Codable, Sendable {
     case addressBook = "adressbuch", task = "aufgabe", resolution = "beschluss", shift = "dienst", document = "dokument"
-    case inbox = "eingang", shopping = "einkauf", trip = "fahrt", group = "gruppe", meeting = "hoeck", info, milestone = "meilenstein"
+    case inbox = "eingang", trip = "fahrt", group = "gruppe", meeting = "hoeck", info, milestone = "meilenstein"
     case emergency = "notfall", packingList = "packliste", noticeBoard = "pinnwand", meetingProtocol = "protokoll", portfolio = "ressort"
     case dayPage = "tagesseite", participant = "teilnehmer", agendaItem = "traktandum", room = "zimmer", unknown
 

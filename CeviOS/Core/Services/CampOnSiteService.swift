@@ -55,50 +55,6 @@ extension APIClient {
         try await load("GET", rowPath(campId, "meine-woche"))
     }
 
-    // MARK: Shopping list (Einkauf)
-
-    /// Not for the team (403 by default). `buyer` `.me`: only what the person buys.
-    func campShopping(campId: UUID, buyer: CampShoppingBuyerFilter? = nil, done: Bool? = nil, after: UUID? = nil, limit: Int = 100) async throws -> CampShoppingPage {
-        try await load("GET", rowPath(campId, "einkauf"), query: shoppingQuery(buyer: buyer, done: done, after: after, limit: limit))
-    }
-
-    /// Equal items in one row, amounts added.
-    func campShoppingTotals(campId: UUID, buyer: CampShoppingBuyerFilter? = nil, done: Bool? = nil, after: UUID? = nil, limit: Int = 100) async throws -> CampShoppingTotalPage {
-        try await load("GET", rowPath(campId, "einkauf", nil, "/zusammen"), query: shoppingQuery(buyer: buyer, done: done, after: after, limit: limit))
-    }
-
-    /// Names used most in the camp, most used first; `prefix` narrows to names that begin so. One call, at most 50.
-    func campShoppingSuggestions(campId: UUID, prefix: String? = nil, limit: Int = 10) async throws -> [CampShoppingSuggestion] {
-        var query = [URLQueryItem(name: "limit", value: String(limit))]
-        if let prefix, !prefix.isEmpty { query.append(URLQueryItem(name: "q", value: prefix)) }
-        let list: CampShoppingSuggestionList = try await load("GET", rowPath(campId, "einkauf", nil, "/vorschlaege"), query: query)
-        return list.suggestions
-    }
-
-    func campShoppingItem(campId: UUID, itemId: UUID) async throws -> CampShoppingItem {
-        try await load("GET", rowPath(campId, "einkauf", itemId))
-    }
-
-    func createCampShoppingItem(campId: UUID, _ body: CampShoppingCreate) async throws -> CampShoppingItem {
-        try await load("POST", rowPath(campId, "einkauf"), body: body)
-    }
-
-    /// Changing and ticking off.
-    func updateCampShoppingItem(campId: UUID, itemId: UUID, _ body: CampShoppingPatch) async throws -> CampShoppingItem {
-        try await load("PATCH", rowPath(campId, "einkauf", itemId), body: body)
-    }
-
-    func deleteCampShoppingItem(campId: UUID, itemId: UUID, version: Int) async throws {
-        try await send("DELETE", rowPath(campId, "einkauf", itemId), query: versionQuery(version))
-    }
-
-    private func shoppingQuery(buyer: CampShoppingBuyerFilter?, done: Bool?, after: UUID?, limit: Int) -> [URLQueryItem] {
-        var query = pageQuery(after: after, limit: limit)
-        if let buyer { query.append(URLQueryItem(name: "einkaeufer", value: buyer.queryValue)) }
-        if let done { query.append(URLQueryItem(name: "erledigt", value: done ? "true" : "false")) }
-        return query
-    }
-
     // MARK: Packing list (Packliste)
 
     func campPackingList(campId: UUID) async throws -> CampPackingList {

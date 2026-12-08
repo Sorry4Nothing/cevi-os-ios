@@ -38,9 +38,6 @@ struct CampInfosScreen: View {
 
     @ViewBuilder private var content: some View {
         if let name = model.active.camp?.title { Text(name).font(.subheadline.bold()).foregroundStyle(Color.ceviOnSurfaceVariant) }
-        if model.showsRestrictedHint {
-            CampRoleHint(title: "Einige Abschnitte sind für die Lagerleitung.", message: "Du siehst die übrigen.")
-        }
         if model.infos.isEmpty {
             StateView(symbol: "info.circle", title: "Noch keine Infos", message: "Hier erscheinen Lagerhaus, Regeln und Tagesablauf, sobald sie eingetragen sind.").frame(minHeight: 320)
         }

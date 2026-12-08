@@ -90,7 +90,7 @@ enum CampStoragePreview {
 #Preview("L34 Fehler") { CampStoragePreview.addressBook(phase: .failed(state: nil, text: "x")) }
 #Preview("L34 Fehler beim Speichern") { CampStoragePreview.addressBook(error: "Deine Eingabe ist noch da. Versuche es nochmals.") }
 #Preview("L34 Gesperrt wegen Rolle") { CampStoragePreview.addressBook(role: .leader) }
-#Preview("L34 Gesperrt Nacht") { CampStoragePreview.addressBook(role: .team).preferredColorScheme(.dark) }
+#Preview("L34 Gesperrt Nacht") { CampStoragePreview.addressBook(role: .leader).preferredColorScheme(.dark) }
 #Preview("L34 Abgeschlossen") { CampStoragePreview.addressBook(status: "abgeschlossen") }
 #Preview("L34 Textgrösse AX3") { CampStoragePreview.addressBook().dynamicTypeSize(.accessibility3) }
 

@@ -10,7 +10,7 @@ nonisolated enum CampDestination: Hashable, Sendable {
     /// The roster screens (B3). Only the swaps are the target of a push (`lager_einteilung`).
     case rooms, trips, groups, swaps, count, shifts
     /// The on-site screens (B4). Only the attendance is the target of a push (`lager_anwesenheit`).
-    case attendance, dayPages, shopping, packing, emergency, infos
+    case attendance, dayPages, packing, emergency, infos
     /// The storage and search screens (B5). No push leads there.
     case documents, addressBook, search, handouts
     /// The camp check; no push leads there.

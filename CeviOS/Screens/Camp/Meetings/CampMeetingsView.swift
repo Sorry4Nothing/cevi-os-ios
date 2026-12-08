@@ -145,6 +145,5 @@ struct CampMeetingForm: View {
 #Preview("L11 Fehler") { CampCommsPreview.meetings(phase: .failed(state: nil, text: "x")) }
 #Preview("L11 Ohne Netz") { CampCommsPreview.meetings(offline: true, waiting: 0) }
 #Preview("L11 Lager abgeschlossen") { CampCommsPreview.meetings(status: "abgeschlossen") }
-#Preview("L11 Team (nur Kurzform)") { CampCommsPreview.meetings(role: .team) }
 #Preview("L11 Textgrösse AX3") { CampCommsPreview.meetings().dynamicTypeSize(.accessibility3) }
 #endif

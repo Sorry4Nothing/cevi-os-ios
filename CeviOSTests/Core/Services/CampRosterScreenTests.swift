@@ -37,8 +37,7 @@ struct CampRosterRightsTests {
         func rights(_ role: CampRole, readOnly: Bool = false) -> CampRosterRights { CampRosterRights(role: role, readOnly: readOnly) }
         #expect(rights(.campLeader).placesPeople && rights(.campLeader).decidesSwaps && rights(.campLeader).resets && rights(.campLeader).seesAllSwaps)
         #expect(!rights(.leader).placesPeople && rights(.leader).editsShifts && rights(.leader).resets && rights(.leader).isLockedByRole)
-        #expect(rights(.team).ticks && rights(.team).requestsSwaps && !rights(.team).editsShifts && !rights(.team).resets)
-        #expect(!rights(.readOnly).ticks && !rights(.readOnly).requestsSwaps && !rights(.readOnly).editsShifts)
+        #expect(rights(.leader).ticks && rights(.leader).requestsSwaps)
         let closed = rights(.campLeader, readOnly: true)
         #expect(!closed.placesPeople && !closed.editsShifts && !closed.decidesSwaps && !closed.ticks && !closed.isLockedByRole)
     }
@@ -73,7 +72,7 @@ struct CampRoomsModelTests {
         #expect(model.phase == .loaded && model.openCount == 3 && model.rows[0].isFull && model.rows[0].detail == "Zimmer, 1. Stock")
         let teamHost = freshHost()
         stub(teamHost) { _ in (200, Self.teamJSON) }
-        let team = CampRoomsModel(active: try active(.team, host: teamHost))
+        let team = CampRoomsModel(active: try active(.leader, host: teamHost))
         await team.load()
         #expect(team.rows[0].places == nil && team.rows[0].members.map(\.name) == ["Noa"] && !team.rights.placesPeople)
     }
@@ -211,7 +210,7 @@ struct CampSwapsAndCountTests {
             if path.hasSuffix("/schichtplan") { return (200, #"{"dienste":[],"schichten":[],"statistik":[]}"#) }
             return (404, "{}")
         }
-        let team = CampSwapsModel(active: try active(.team, host: teamHost), personId: meUUID)
+        let team = CampSwapsModel(active: try active(.leader, host: teamHost), personId: meUUID)
         await team.load()
         #expect(team.phase == .loaded && StubProtocol.requests(host: teamHost).contains { $0.url?.path.hasSuffix("/diensttausch/eigene") == true })
         await team.decide(CampSwapsModel.Row(id: UUID(), swap: CampRosterPreview.swapSample(open: true), title: "", text: "", second: nil, stamp: nil, canDecide: true, canWithdraw: false), .accepted)
@@ -254,10 +253,10 @@ struct CampSwapsAndCountTests {
         #expect(body(put).contains("\"geprueft\":true") && model.snapshot == nil && model.notice == nil)
     }
 
-    @Test func readersTickNothing() async throws {
+    @Test func closedCampTicksNothing() async throws {
         let host = host()
         stub(host) { _ in (200, Self.countJSON(checked: false)) }
-        let model = CampCountModel(active: try active(.readOnly, host: host))
+        let model = CampCountModel(active: try active(status: "abgeschlossen", host: host))
         await model.load()
         await model.toggle(model.rows[0])
         await model.reset()
@@ -306,10 +305,10 @@ struct CampShiftsModelTests {
         #expect(model.notice?.message == "3 Schichten eingeteilt.")
     }
 
-    @Test func teamAndReadersCannotEdit() async throws {
+    @Test func closedCampCannotEdit() async throws {
         let host = host()
         stub(host) { _ in (200, #"{"geaendert":1}"#) }
-        let model = CampShiftsModel(active: try active(.team, host: host), personId: meUUID)
+        let model = CampShiftsModel(active: try active(status: "abgeschlossen", host: host), personId: meUUID)
         model.context = CampRosterPreview.context()
         await model.suggest()
         #expect(await !model.createDuty(name: "X", sectionId: UUID(), minStaff: 1, night: false))

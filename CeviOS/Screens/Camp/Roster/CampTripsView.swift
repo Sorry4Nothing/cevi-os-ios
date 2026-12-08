@@ -99,7 +99,7 @@ struct CampTripsScreen: View {
 #Preview("L21 Fehler") { CampRosterPreview.trips(phase: .failed(state: nil, text: "x")) }
 #Preview("L21 Ohne Netz") { CampRosterPreview.trips(offline: true) }
 #Preview("L21 Fehler beim Speichern") { CampRosterPreview.trips(error: "Das hat nicht geklappt. Deine Eingabe ist noch da. Versuche es nochmals.") }
-#Preview("L21 Nur lesen (Team)") { CampRosterPreview.trips(role: .team) }
+#Preview("L21 Nur lesen (Leitung)") { CampRosterPreview.trips(role: .leader) }
 #Preview("L21 Lager abgeschlossen") { CampRosterPreview.trips(status: "abgeschlossen") }
 #Preview("L21 Textgrösse AX3") { CampRosterPreview.trips().dynamicTypeSize(.accessibility3) }
 #endif

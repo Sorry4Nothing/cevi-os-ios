@@ -71,11 +71,11 @@ struct CampCommunicationModelTests {
         let mode = try decode(CampMeetingMode.self, """
         {"hoeck":{"id":"\(uuid1)","version":1,"art":"lagerleitung","datum":"2027-02-01","zeit":null,"titel":"H","ort":null,"gaeste":null,"protokollId":null,
           "traktanden":[\(agendaJSON)]},
-         "mitglieder":[{"id":"\(uuid2)","name":null,"ceviName":"Pinguin","rolle":"team","anwesend":true}],
+         "mitglieder":[{"id":"\(uuid2)","name":null,"ceviName":"Pinguin","rolle":"leitung","anwesend":true}],
          "ressortRunde":[{"id":"\(uuid1)","kuerzel":"MAT","name":"Material","leitung":null,"aufgaben":{"gesamt":5,"erledigt":2,"offen":3,"ueberfaellig":1}},
                          {"id":"\(uuid2)","kuerzel":"MUS","name":"Musik","leitung":\(personJSON),"aufgaben":null}]}
         """)
-        #expect(mode.meeting.attendees == nil && mode.members.first?.present == true && mode.members.first?.role == .team)
+        #expect(mode.meeting.attendees == nil && mode.members.first?.present == true && mode.members.first?.role == .leader)
         #expect(mode.portfolioRound?.first?.tasks?.overdue == 1 && mode.portfolioRound?.last?.tasks == nil)
         let noRound = try decode(CampMeetingMode.self, #"{"hoeck":\#(meetingJSON),"mitglieder":[],"ressortRunde":null}"#)
         #expect(noRound.portfolioRound == nil)
@@ -186,9 +186,9 @@ struct CampCommunicationBodyTests {
 
     @Test func noticeBodyCarriesRecipientsFilesAndWindow() throws {
         let from = DateFormats.calendarDay("2027-02-01")!
-        let create = try json(CampNoticeCreate(title: "T", important: true, visibleFrom: from, recipients: CampNoticeTarget(roles: [.team]), fileIds: [UUID()]))
+        let create = try json(CampNoticeCreate(title: "T", important: true, visibleFrom: from, recipients: CampNoticeTarget(roles: [.leadership]), fileIds: [UUID()]))
         #expect(Set(create.keys) == ["titel", "wichtig", "sichtbarAb", "empfaenger", "dateiIds"])
-        #expect((create["empfaenger"] as? [String: Any])?["rollen"] as? [String] == ["team"])
+        #expect((create["empfaenger"] as? [String: Any])?["rollen"] as? [String] == ["leitung"])
         let patch = try json(CampNoticePatch(version: 5, pinned: true, visibleUntil: .clear))
         #expect(Set(patch.keys) == ["version", "angeheftet", "sichtbarBis"] && patch["sichtbarBis"] is NSNull)
     }

@@ -111,8 +111,6 @@ nonisolated enum CampRoleText {
         switch role {
         case .campLeader: String(localized: "Lagerleitung")
         case .leader: String(localized: "Leitung")
-        case .team: String(localized: "Team")
-        case .readOnly: String(localized: "Lesen")
         }
     }
 }
@@ -139,7 +137,7 @@ extension CampListModel {
         let model = CampListModel()
         model.setPreview(phase: phase, camps: empty ? [] : [
             sample("Sommerlager Beispiel 2027", status: "aktiv", from: "2027-07-17", to: "2027-07-24", role: "lagerleitung"),
-            sample("Sommerlager Beispiel 2026", status: "abgeschlossen", from: "2026-07-18", to: "2026-07-25", role: "team"),
+            sample("Sommerlager Beispiel 2026", status: "abgeschlossen", from: "2026-07-18", to: "2026-07-25", role: "leitung"),
         ])
         return model
     }

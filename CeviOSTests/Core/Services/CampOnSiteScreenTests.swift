@@ -37,12 +37,11 @@ struct CampOnSiteRightsTests {
     @Test func rolesGetTheirActions() {
         func rights(_ role: CampRole, readOnly: Bool = false) -> CampOnSiteRights { CampOnSiteRights(role: role, readOnly: readOnly) }
         let lead = rights(.campLeader)
-        #expect(lead.readsMatrix && lead.decidesRequests && lead.editsPackingTemplate && lead.reordersInfos && lead.seesShopping && lead.seesAllInfos)
-        #expect(rights(.leader).setsAttendance && !rights(.leader).readsMatrix && rights(.leader).editsShopping && !rights(.leader).reordersInfos)
-        #expect(rights(.team).setsAttendance && !rights(.team).seesShopping && rights(.team).ticksPacking && !rights(.team).seesAllInfos)
-        #expect(!rights(.readOnly).setsAttendance && !rights(.readOnly).ticksPacking)
+        #expect(lead.readsMatrix && lead.decidesRequests && lead.editsPackingTemplate && lead.reordersInfos)
+        let leader = rights(.leader)
+        #expect(leader.setsAttendance && leader.ticksPacking && !leader.readsMatrix && !leader.editsPackingTemplate && !leader.reordersInfos)
         let closed = rights(.campLeader, readOnly: true)
-        #expect(!closed.decidesRequests && !closed.editsShopping && !closed.ticksPacking && !closed.reordersInfos && closed.readsMatrix)
+        #expect(!closed.decidesRequests && !closed.setsAttendance && !closed.ticksPacking && !closed.reordersInfos && closed.readsMatrix)
     }
 
     @Test func textsFollowTheDesign() {
@@ -50,8 +49,6 @@ struct CampOnSiteRightsTests {
         #expect(CampOnSiteText.campDay(day3, from: from, to: to).hasPrefix("Tag 3 von 8, "))
         #expect(!CampOnSiteText.campDay(from.addingTimeInterval(-86400 * 3), from: from, to: to).hasPrefix("Tag"))
         #expect(CampOnSiteText.timeRange("07:00–10:00") == "07:00 bis 10:00" && CampOnSiteText.timeRange(" ") == nil)
-        #expect(CampOnSiteText.amount(6, unit: "kg") == "6 kg" && ["1.5", "1,5"].contains(CampOnSiteText.amount(1.5, unit: nil)))
-        #expect(CampOnSiteText.amount(nil, unit: "kg") == nil)
         #expect(CampOnSiteText.warning(.thunderstorm) == "Gewitter möglich" && CampOnSiteText.warning(.unknown) == nil)
         #expect(CampOnSiteText.value(.present) == "Da" && CampOnSiteText.value(.absent) == "Frei" && CampOnSiteText.value(.open) == "Offen")
     }
@@ -99,7 +96,7 @@ struct CampTodayModelTests {
     @Test func emptyDayAndDeniedAccess() async throws {
         let host = host()
         stub(host) { _ in (403, #"{"code":"KEINE_BERECHTIGUNG","message":"x"}"#) }
-        let model = CampTodayModel(active: try campActive(.readOnly, host: host), personId: meUUID)
+        let model = CampTodayModel(active: try campActive(.leader, host: host), personId: meUUID)
         await model.load()
         if case .failed(let state, _) = model.phase { #expect(state == .noAccess) } else { Issue.record("expected a failure") }
         #expect(model.isEmpty)
@@ -111,7 +108,7 @@ struct CampTodayModelTests {
             if request.httpMethod == "PUT" { return (200, Self.task(1, status: "erledigt")) }
             return (200, Self.today(tasks: "[\(Self.task(1, status: "offen"))]"))
         }
-        let model = CampTodayModel(active: try campActive(.team, host: host), personId: meUUID)
+        let model = CampTodayModel(active: try campActive(.leader, host: host), personId: meUUID)
         await model.load()
         await model.toggle(try #require(model.todos.first))
         let put = try #require(StubProtocol.requests(host: host).first { $0.httpMethod == "PUT" })
@@ -119,10 +116,10 @@ struct CampTodayModelTests {
         #expect(model.isDone(model.todos[0]))
     }
 
-    @Test func readOnlyRoleCannotTick() async throws {
+    @Test func closedCampCannotTick() async throws {
         let host = host()
         stub(host) { _ in (200, Self.today(tasks: "[\(Self.task(1, status: "offen"))]")) }
-        let model = CampTodayModel(active: try campActive(.readOnly, host: host), personId: meUUID)
+        let model = CampTodayModel(active: try campActive(status: "abgeschlossen", host: host), personId: meUUID)
         await model.load()
         await model.toggle(model.todos[0])
         #expect(StubProtocol.requests(host: host).allSatisfy { $0.httpMethod == "GET" })
@@ -130,7 +127,7 @@ struct CampTodayModelTests {
 
     @Test func offlineTickWaitsInTheQueue() async throws {
         // A host without a registered reply answers like a missing network.
-        let active = try campActive(.team, host: host())
+        let active = try campActive(.leader, host: host())
         let model = CampTodayModel(active: active, personId: meUUID)
         model.todos = [try JSONDecoder.api.decode(CampTask.self, from: Data(Self.task(1, status: "offen").utf8))]
         await model.toggle(model.todos[0])
@@ -157,7 +154,7 @@ struct CampAttendanceScreenModelTests {
             default: return (200, Self.ownJSON)
             }
         }
-        let model = CampAttendanceModel(active: try campActive(.team, host: host), personId: meUUID, ownLabel: "Mara (Luchs)")
+        let model = CampAttendanceModel(active: try campActive(.leader, host: host), personId: meUUID, ownLabel: "Mara (Luchs)")
         model.now = { day3 }
         await model.load()
         let row = try #require(model.rows.first)
@@ -180,7 +177,7 @@ struct CampAttendanceScreenModelTests {
             default: return (200, Self.ownJSON)
             }
         }
-        let model = CampAttendanceModel(active: try campActive(.team, host: host), personId: meUUID, ownLabel: "Mara")
+        let model = CampAttendanceModel(active: try campActive(.leader, host: host), personId: meUUID, ownLabel: "Mara")
         model.now = { day3 }
         await model.load()
         await model.set(model.rows[0], section: UUID(uuidString: uid(2))!, to: .absent)
@@ -220,12 +217,11 @@ struct CampAttendanceScreenModelTests {
         #expect(path(post).hasSuffix("/anfragen/entscheid") && body(post).contains("angenommen") && body(post).contains("\"version\":2"))
     }
 
-    @Test func closedCampOrReadOnlyRoleShowsNoActions() async throws {
+    @Test func closedCampShowsNoActions() async throws {
         let host = host()
         stub(host) { _ in (200, "{}") }
-        let closed = CampAttendanceModel(active: try campActive(.team, status: "abgeschlossen", host: host), personId: meUUID, ownLabel: "x")
-        let readOnly = CampAttendanceModel(active: try campActive(.readOnly, host: host), personId: meUUID, ownLabel: "x")
-        #expect(!closed.canSet && !readOnly.canSet)
+        let closed = CampAttendanceModel(active: try campActive(.leader, status: "abgeschlossen", host: host), personId: meUUID, ownLabel: "x")
+        #expect(!closed.canSet)
         await closed.setWholeDay(.init(id: meUUID, label: "x", cells: []))
         #expect(StubProtocol.requests(host: host).isEmpty)
     }
@@ -266,61 +262,6 @@ struct CampDayPageModelTests {
 }
 
 @MainActor
-struct CampShoppingModelTests {
-    private nonisolated static func item(_ n: Int, _ name: String, group: String, done: Bool = false) -> String {
-        """
-        {"id":"\(uid(20 + n))","version":1,"name":"\(name)","menge":6,"einheit":"kg","warengruppe":"\(group)","einkaeuferPersonId":null,
-         "einkaeufer":{"id":"\(uid(50))","name":"Jonas","ceviName":null},"erledigt":\(done)}
-        """
-    }
-
-    @Test func groupsByDepartmentAndNamesTheBuyers() async throws {
-        let host = host()
-        stub(host) { _ in (200, #"{"artikel":[\#(Self.item(1, "Reis", group: "vorrat")),\#(Self.item(2, "Äpfel", group: "obst_gemuese"))],"naechster":null}"#) }
-        let model = CampShoppingModel(active: try campActive(.leader, host: host))
-        await model.load()
-        #expect(model.groups.map(\.group.title) == ["Früchte und Gemüse", "Trockenes"] && model.groups[0].rows[0].amount == "6 kg")
-        #expect(model.groups[0].rows[0].buyer == "Jonas kauft" && model.buyersLine == "Wer kauft ein: Jonas")
-    }
-
-    @Test func onlyMineSendsTheFilterAndTickingCanBeUndone() async throws {
-        let host = host()
-        stub(host) { request in
-            request.httpMethod == "PATCH" ? (200, Self.item(1, "Reis", group: "vorrat", done: body(request).contains("true")))
-                : (200, #"{"artikel":[\#(Self.item(1, "Reis", group: "vorrat"))],"naechster":null}"#)
-        }
-        let model = CampShoppingModel(active: try campActive(.leader, host: host))
-        await model.setOnlyMine(true)
-        #expect(StubProtocol.requests(host: host).last?.url?.query?.contains("einkaeufer=ich") == true)
-        await model.toggle(model.groups[0].rows[0])
-        #expect(model.items[0].done && model.notice?.title == "Reis abgehakt.")
-        await model.undo()
-        #expect(!model.items[0].done && model.lastTicked == nil)
-    }
-
-    @Test func addValidatesAndTheTeamHasNoButtons() async throws {
-        let host = host()
-        stub(host) { _ in (200, Self.item(1, "Milch", group: "milch_kaese")) }
-        let model = CampShoppingModel(active: try campActive(.leader, host: host))
-        #expect(await model.add(name: " ", amount: "", unit: "") == false && model.error != nil)
-        #expect(await model.add(name: "Milch", amount: "abc", unit: "") == false)
-        #expect(await model.add(name: "Milch", amount: "24,5", unit: "L"))
-        let post = try #require(StubProtocol.requests(host: host).first { $0.httpMethod == "POST" })
-        #expect(body(post).contains("24.5") && body(post).contains("\"einheit\":\"l\""))
-        let team = CampShoppingModel(active: try campActive(.team, host: host))
-        #expect(!team.canEdit)
-    }
-
-    @Test func existingItemsAreNamedWhileTyping() async throws {
-        let host = host()
-        stub(host) { _ in (200, #"{"artikel":[\#(Self.item(1, "Reis", group: "vorrat"))],"naechster":null}"#) }
-        let model = CampShoppingModel(active: try campActive(.leader, host: host))
-        await model.load()
-        #expect(model.existing(matching: "Rei") == ["Reis, 6 kg vorhanden"] && model.existing(matching: "x").isEmpty && model.existing(matching: " ").isEmpty)
-    }
-}
-
-@MainActor
 struct CampPackingModelTests {
     private nonisolated static let list = """
     {"punkte":[{"id":"\(uid(1))","version":1,"abschnitt":"Kleidung","text":"Regenjacke","nurLagerleitung":false,"reihenfolge":1,"zustand":"abgehakt"},
@@ -347,14 +288,14 @@ struct CampPackingModelTests {
             default: (200, Self.list)
             }
         }
-        let model = CampPackingModel(active: try campActive(.team, host: host))
+        let model = CampPackingModel(active: try campActive(.leader, host: host))
         await model.load()
         await model.toggle(model.sections[0].rows[1])
         let put = try #require(StubProtocol.requests(host: host).first { $0.httpMethod == "PUT" })
         #expect(path(put).hasSuffix("/zustand") && body(put).contains("abgehakt") && model.packed == 2)
         let failing = freshHost()
         stub(failing) { request in request.httpMethod == "PUT" ? (500, #"{"code":"X","message":"x"}"#) : (200, Self.list) }
-        let broken = CampPackingModel(active: try campActive(.team, host: failing))
+        let broken = CampPackingModel(active: try campActive(.leader, host: failing))
         await broken.load()
         await broken.toggle(broken.sections[0].rows[1])
         #expect(broken.packed == 1 && broken.error != nil)
@@ -366,8 +307,8 @@ struct CampPackingModelTests {
         let lead = CampPackingModel(active: try campActive(host: host))
         #expect(await lead.add(section: "", text: "x", leadershipOnly: false) == false)
         #expect(lead.addsToTemplate)
-        let team = CampPackingModel(active: try campActive(.team, host: host))
-        let viewer = CampPackingModel(active: try campActive(.readOnly, host: host))
+        let team = CampPackingModel(active: try campActive(.leader, host: host))
+        let viewer = CampPackingModel(active: try campActive(status: "abgeschlossen", host: host))
         #expect(!team.addsToTemplate && team.canAdd && !viewer.canAdd)
     }
 }
@@ -383,13 +324,13 @@ struct CampEmergencyModelTests {
     @Test func keepsTheLastAnswerWithoutNetwork() async throws {
         let host = host()
         stub(host) { _ in (200, Self.emergency) }
-        let active = try campActive(.team, host: host)
+        let active = try campActive(.leader, host: host)
         let first = CampEmergencyModel(active: active)
         first.now = { day3 }
         await first.load()
         #expect(first.contacts.count == 2 && first.contacts[0].phoneURL?.absoluteString == "tel:+41000000000" && first.contacts[1].phoneURL == nil)
         #expect(active.emergencySnapshot?.loadedAt == day3)
-        let offline = try campActive(.team, host: freshHost())
+        let offline = try campActive(.leader, host: freshHost())
         offline.emergencySnapshot = active.emergencySnapshot
         let again = CampEmergencyModel(active: offline)
         #expect(again.phase == .loaded && again.contacts.count == 2)
@@ -400,7 +341,7 @@ struct CampEmergencyModelTests {
     }
 
     @Test func withoutSnapshotTheFailureIsShown() async throws {
-        let model = CampEmergencyModel(active: try campActive(.team, host: host()))
+        let model = CampEmergencyModel(active: try campActive(.leader, host: host()))
         await model.load()
         if case .failed(let state, _) = model.phase { #expect(state == .offline) } else { Issue.record("expected a failure") }
     }
@@ -408,7 +349,7 @@ struct CampEmergencyModelTests {
     @Test func routeComesFromTheAddress() async throws {
         let host = host()
         stub(host) { _ in (200, Self.emergency) }
-        let model = CampEmergencyModel(active: try campActive(.team, host: host))
+        let model = CampEmergencyModel(active: try campActive(.leader, host: host))
         await model.load()
         #expect(model.address?.routeURL?.host == "maps.apple.com")
     }
@@ -430,9 +371,9 @@ struct CampInfosModelTests {
         await model.move(model.infos[1], by: -1)
         let put = try #require(StubProtocol.requests(host: host).first { $0.httpMethod == "PUT" })
         #expect(path(put).hasSuffix("/infos/reihenfolge") && body(put).lowercased().range(of: uid(2)).map { body(put).lowercased().range(of: uid(1))!.lowerBound > $0.lowerBound } == true)
-        let team = CampInfosModel(active: try campActive(.team, host: host))
+        let team = CampInfosModel(active: try campActive(.leader, host: host))
         await team.load()
-        #expect(!team.canReorder && team.showsRestrictedHint && !model.showsRestrictedHint)
+        #expect(!team.canReorder)
     }
 }
 
@@ -443,7 +384,7 @@ struct CampOnSiteNavigationTests {
         let campId = campUUID.uuidString.lowercased()
         stub(host) { request in
             if path(request).contains("/aufloesen/") { return (200, #"{"lagerId":"\#(campId)","objektTyp":"anwesenheit","objektId":"\#(uid(1))"}"#) }
-            if path(request).hasSuffix("/lager") { return (200, #"{"lager":[{"id":"\#(campId)","titel":"Sommerlager","von":"2027-07-17","bis":"2027-07-24","vorbereitungAb":null,"ort":null,"adresse":null,"status":"aktiv","farbe":null,"logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},"rolle":"team"}]}"#) }
+            if path(request).hasSuffix("/lager") { return (200, #"{"lager":[{"id":"\#(campId)","titel":"Sommerlager","von":"2027-07-17","bis":"2027-07-24","vorbereitungAb":null,"ort":null,"adresse":null,"status":"aktiv","farbe":null,"logoMediumId":null,"wetterOrt":{"status":"kein_ort","name":null},"rolle":"leitung"}]}"#) }
             return (200, "{}")
         }
         let client = APIClient(baseURL: URL(string: "https://\(host)")!, appVersion: "1.0.0", cookieStore: InMemoryCookieStore(["s": "1"]),
